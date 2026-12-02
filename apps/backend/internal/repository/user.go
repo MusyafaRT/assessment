@@ -14,7 +14,7 @@ import (
 
 var (
 	ErrEmailExists = errors.New("email already exists")
-	ErrNotFound    = errors.New("user not found")
+	ErrNotFound    = errors.New("not found")
 )
 
 // UserRepository mendefinisikan akses data untuk pengguna.
@@ -22,6 +22,7 @@ type UserRepository interface {
 	Create(ctx context.Context, email, passwordHash, fullName string) (*model.User, error)
 	FindByEmail(ctx context.Context, email string) (*model.User, error)
 	FindByID(ctx context.Context, id string) (*model.User, error)
+	FindRole(ctx context.Context, id string) (string, error)
 }
 
 type userRepository struct {
@@ -80,4 +81,20 @@ func (r *userRepository) FindByID(ctx context.Context, id string) (*model.User, 
 		return nil, fmt.Errorf("find user by id: %w", err)
 	}
 	return u, nil
+}
+
+// FindRole mengembalikan role pengguna, dipakai middleware RequireRole.
+func (r *userRepository) FindRole(ctx context.Context, id string) (string, error) {
+	var role string
+	err := r.pool.QueryRow(ctx, `
+		SELECT role::text FROM users WHERE id = $1::uuid`,
+		id,
+	).Scan(&role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("find user role: %w", err)
+	}
+	return role, nil
 }

@@ -1,6 +1,8 @@
 package config
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"time"
@@ -22,10 +24,24 @@ type Config struct {
 	JWTSecret string
 	// JWTExpiry adalah masa berlaku token, mis. "24h", "1h30m".
 	JWTExpiry time.Duration
+
+	// EncryptionKey (32 byte) untuk enkripsi kolom jawaban (AES-256-GCM).
+	// Sumber: BE_ENCRYPTION_KEY (hex 64 karakter). Di production wajib diisi;
+	// selain itu dipakai kunci dev yang TIDAK aman.
+	EncryptionKey         []byte
+	EncryptionKeyFallback bool
 }
 
 // Load reads configuration from the environment (with an optional .env file).
-func Load() (*Config, error) {
+func Load(env string) (*Config, error) {
+	if env == "" {
+		env = "development"
+	}
+
+	// 1. Load file spesifik environment (misal: .env.development)
+	envFile := fmt.Sprintf(".env.%s", env)
+	_ = godotenv.Load(envFile)
+
 	// .env is optional; ignore the error when the file is absent.
 	_ = godotenv.Load()
 
@@ -34,7 +50,14 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("BE_JWT_EXPIRY: %w", err)
 	}
 
+	encKey, encFallback, err := getEncryptionKey(env)
+	if err != nil {
+		return nil, err
+	}
+
 	return &Config{
+		EncryptionKey:         encKey,
+		EncryptionKeyFallback: encFallback,
 		Port:       getEnv("PORT", "8080"),
 		Env:        getEnv("APP_ENV", "development"),
 		DBHost:     getEnv("BE_DATABASE_HOST", "localhost"),
@@ -60,6 +83,27 @@ func getDuration(key string, fallback time.Duration) (time.Duration, error) {
 		return fallback, nil
 	}
 	return time.ParseDuration(v)
+}
+
+// getEncryptionKey membaca BE_ENCRYPTION_KEY (hex 64 karakter = 32 byte).
+// Kosong di production = fatal; di environment lain dipakai kunci dev.
+func getEncryptionKey(env string) ([]byte, bool, error) {
+	raw := os.Getenv("BE_ENCRYPTION_KEY")
+	if raw == "" {
+		if env == "production" {
+			return nil, false, fmt.Errorf("BE_ENCRYPTION_KEY wajib di production (hex 64 karakter)")
+		}
+		sum := sha256.Sum256([]byte("dev-only-encryption-key-JANGAN-DIPAKAI-PRODUCTION"))
+		return sum[:], true, nil
+	}
+	key, err := hex.DecodeString(raw)
+	if err != nil {
+		return nil, false, fmt.Errorf("BE_ENCRYPTION_KEY bukan hex valid: %w", err)
+	}
+	if len(key) != 32 {
+		return nil, false, fmt.Errorf("BE_ENCRYPTION_KEY harus 32 byte (hex 64 karakter), dapat %d byte", len(key))
+	}
+	return key, false, nil
 }
 
 // DSN returns the PostgreSQL connection string built from the database fields.

@@ -14,7 +14,8 @@ import (
 var (
 	ErrEmailExists        = errors.New("email already exists")
 	ErrInvalidCredentials = errors.New("invalid email or password")
-	ErrNotFound           = errors.New("user not found")
+	// ErrNotFound dipakai bersama oleh semua service di paket ini.
+	ErrNotFound = errors.New("not found")
 )
 
 // UserService berisi logika bisnis pengguna.

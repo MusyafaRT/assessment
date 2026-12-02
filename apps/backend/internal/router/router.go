@@ -3,8 +3,12 @@ package router
 import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 
+	_ "assessment/backend/docs"
 	"assessment/backend/internal/config"
+	"assessment/backend/internal/crypto"
 	"assessment/backend/internal/handler"
 	"assessment/backend/internal/middleware"
 	"assessment/backend/internal/repository"
@@ -12,16 +16,47 @@ import (
 )
 
 // New builds the HTTP router with all routes wired up.
-// pool is injected so repository-backed handlers can access the database.
-func New(cfg *config.Config, pool *pgxpool.Pool) *gin.Engine {
+// pool is injected so repository-backed handlers can access the database;
+// cipher dipakai repo untuk enkripsi jawaban/kunci jawaban.
+func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
 
+	// Swagger endpoint
+	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
 	health := handler.NewHealthHandler()
 
+	// ===== Repository =====
 	userRepo := repository.NewUserRepository(pool)
+	courseRepo := repository.NewCourseRepository(pool)
+	assessmentRepo := repository.NewAssessmentRepository(pool)
+	sectionRepo := repository.NewSectionRepository(pool)
+	questionRepo := repository.NewQuestionRepository(pool, cipher)
+	choiceRepo := repository.NewChoiceRepository(pool)
+	attemptRepo := repository.NewAttemptRepository(pool, cipher)
+
+	// ===== Service =====
 	userService := service.NewUserService(userRepo)
+	courseService := service.NewCourseService(courseRepo)
+	assessmentService := service.NewAssessmentService(assessmentRepo)
+	sectionService := service.NewSectionService(sectionRepo, assessmentRepo)
+	questionService := service.NewQuestionService(questionRepo, sectionRepo, assessmentRepo)
+	choiceService := service.NewChoiceService(choiceRepo, assessmentRepo)
+	attemptService := service.NewAttemptService(attemptRepo, assessmentRepo)
+
+	// ===== Handler =====
 	userHandler := handler.NewUserHandler(userService, cfg)
+	courseHandler := handler.NewCourseHandler(courseService)
+	assessmentHandler := handler.NewAssessmentHandler(assessmentService)
+	sectionHandler := handler.NewSectionHandler(sectionService)
+	questionHandler := handler.NewQuestionHandler(questionService)
+	choiceHandler := handler.NewChoiceHandler(choiceService)
+	attemptHandler := handler.NewAttemptHandler(attemptService)
+
+	auth := middleware.Auth([]byte(cfg.JWTSecret))
+	// Penulisan soal/ujian hanya untuk instructor/admin (users.role).
+	instructorOnly := middleware.RequireRole(userRepo.FindRole, "instructor", "admin")
 
 	api := r.Group("/api")
 	{
@@ -33,10 +68,85 @@ func New(cfg *config.Config, pool *pgxpool.Pool) *gin.Engine {
 			authGroup.POST("/login", userHandler.Login)
 		}
 
-		usersGroup := api.Group("/users")
-		usersGroup.Use(middleware.Auth([]byte(cfg.JWTSecret)))
+		usersGroup := api.Group("/users", auth)
 		{
 			usersGroup.GET("/me", userHandler.Me)
+		}
+
+		// ===== Courses (instructor/admin) =====
+		courses := api.Group("/courses", auth, instructorOnly)
+		{
+			courses.POST("", courseHandler.Create)
+			courses.GET("", courseHandler.List)
+			courses.GET("/:id", courseHandler.Get)
+			courses.PATCH("/:id", courseHandler.Update)
+			courses.DELETE("/:id", courseHandler.Delete)
+		}
+
+		// ===== Authoring assessments (instructor/admin) =====
+		assessments := api.Group("/assessments", auth, instructorOnly)
+		{
+			assessments.POST("", assessmentHandler.Create)
+			assessments.GET("", assessmentHandler.List)
+			assessments.GET("/:id", assessmentHandler.Get)
+			assessments.PATCH("/:id", assessmentHandler.Update)
+			assessments.DELETE("/:id", assessmentHandler.Delete)
+			assessments.POST("/:id/publish", assessmentHandler.Publish)
+			assessments.POST("/:id/new-version", assessmentHandler.NewVersion)
+			assessments.GET("/:id/attempts", attemptHandler.ListByAssessment)
+
+			assessments.POST("/:id/sections", sectionHandler.Create)
+			assessments.GET("/:id/sections", sectionHandler.List)
+		}
+
+		sections := api.Group("/sections", auth, instructorOnly)
+		{
+			sections.GET("/:id", sectionHandler.Get)
+			sections.PATCH("/:id", sectionHandler.Update)
+			sections.DELETE("/:id", sectionHandler.Delete)
+
+			sections.POST("/:id/questions", questionHandler.Create)
+			sections.GET("/:id/questions", questionHandler.List)
+		}
+
+		questions := api.Group("/questions", auth, instructorOnly)
+		{
+			questions.GET("/:id", questionHandler.Get)
+			questions.PATCH("/:id", questionHandler.Update)
+			questions.DELETE("/:id", questionHandler.Delete)
+
+			questions.POST("/:id/choices", choiceHandler.Create)
+			questions.GET("/:id/choices", choiceHandler.List)
+		}
+
+		choices := api.Group("/choices", auth, instructorOnly)
+		{
+			choices.GET("/:id", choiceHandler.Get)
+			choices.PATCH("/:id", choiceHandler.Update)
+			choices.DELETE("/:id", choiceHandler.Delete)
+		}
+
+		// ===== Pengerjaan (peserta, semua role) =====
+		// Mulai attempt: path sama dengan punya instructor, tapi cukup auth
+		// biasa (peserta boleh akses); nama param sengaja sama (:id).
+		startGroup := api.Group("/assessments", auth)
+		{
+			startGroup.POST("/:id/attempts", attemptHandler.Start)
+		}
+
+		attempts := api.Group("/attempts", auth)
+		{
+			attempts.GET("", attemptHandler.ListMine)
+			attempts.GET("/:id", attemptHandler.Get)
+			attempts.PUT("/:id/answers", attemptHandler.SaveAnswer)
+			attempts.POST("/:id/submit", attemptHandler.Submit)
+		}
+
+		// ===== Penilaian manual (instructor/admin) =====
+		grading := api.Group("/attempts", auth, instructorOnly)
+		{
+			grading.GET("/:id/full", attemptHandler.GetFull)
+			grading.POST("/:id/answers/:answerId/grade", attemptHandler.Grade)
 		}
 	}
 

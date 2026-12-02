@@ -7,6 +7,7 @@ import (
 	"assessment/backend/internal/auth"
 	"assessment/backend/internal/config"
 	"assessment/backend/internal/middleware"
+	"assessment/backend/internal/model"
 	"assessment/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -22,15 +23,40 @@ func NewUserHandler(s *service.UserService, cfg *config.Config) *UserHandler {
 	return &UserHandler{service: s, cfg: cfg}
 }
 
-type registerRequest struct {
-	Email    string `json:"email" binding:"required,email"`
-	FullName string `json:"full_name" binding:"required"`
-	Password string `json:"password" binding:"required,min=8"`
+// RegisterRequest represents registration payload.
+type RegisterRequest struct {
+	Email    string `json:"email" binding:"required,email" example:"user@example.com"`
+	FullName string `json:"full_name" binding:"required" example:"John Doe"`
+	Password string `json:"password" binding:"required,min=8" example:"secret123"`
+}
+
+// LoginRequest represents login payload.
+type LoginRequest struct {
+	Email    string `json:"email" binding:"required,email" example:"user@example.com"`
+	Password string `json:"password" binding:"required" example:"secret123"`
+}
+
+// LoginResponse represents login response with token and user details.
+type LoginResponse struct {
+	Token string      `json:"token"`
+	User  *model.User `json:"user"`
 }
 
 // Register membuat pengguna baru.
+//
+//	@Summary		Register new user
+//	@Description	Register a new user account
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			request	body		RegisterRequest	true	"Registration details"
+//	@Success		201		{object}	model.User
+//	@Failure		400		{object}	map[string]string
+//	@Failure		409		{object}	map[string]string
+//	@Failure		500		{object}	map[string]string
+//	@Router			/auth/register [post]
 func (h *UserHandler) Register(c *gin.Context) {
-	var req registerRequest
+	var req RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -49,14 +75,21 @@ func (h *UserHandler) Register(c *gin.Context) {
 	c.JSON(http.StatusCreated, user)
 }
 
-type loginRequest struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required"`
-}
-
 // Login memverifikasi kredensial dan mengembalikan token JWT.
+//
+//	@Summary		Login user
+//	@Description	Authenticate user and return JWT token
+//	@Tags			auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			request	body		LoginRequest	true	"Login credentials"
+//	@Success		200		{object}	LoginResponse
+//	@Failure		400		{object}	map[string]string
+//	@Failure		401		{object}	map[string]string
+//	@Failure		500		{object}	map[string]string
+//	@Router			/auth/login [post]
 func (h *UserHandler) Login(c *gin.Context) {
-	var req loginRequest
+	var req LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
@@ -78,10 +111,21 @@ func (h *UserHandler) Login(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"token": token, "user": user})
+	c.JSON(http.StatusOK, LoginResponse{Token: token, User: user})
 }
 
 // Me mengembalikan data pengguna yang sedang login (dilindungi middleware Auth).
+//
+//	@Summary		Get current user
+//	@Description	Get profile information of authenticated user
+//	@Tags			users
+//	@Security		BearerAuth
+//	@Produce		json
+//	@Success		200	{object}	model.User
+//	@Failure		401	{object}	map[string]string
+//	@Failure		404	{object}	map[string]string
+//	@Failure		500	{object}	map[string]string
+//	@Router			/users/me [get]
 func (h *UserHandler) Me(c *gin.Context) {
 	userID, ok := middleware.UserIDFromContext(c)
 	if !ok {

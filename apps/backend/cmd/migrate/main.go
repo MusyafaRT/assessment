@@ -57,7 +57,9 @@ func main() {
 	dir := flag.String("dir", "migrations", "folder file migrasi")
 	dsnOverride := flag.String("dsn", "", "override connection string (default: dibangun dari BE_DATABASE_*)")
 	flag.Usage = usage
+	env := flag.String("env", "development", "Environment aplikasi (development, staging, production)")
 	flag.Parse()
+
 
 	args := flag.Args()
 	if len(args) == 0 {
@@ -65,7 +67,7 @@ func main() {
 		os.Exit(2)
 	}
 
-	cfg, err := config.Load()
+	cfg, err := config.Load(*env)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
