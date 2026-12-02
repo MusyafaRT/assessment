@@ -14,21 +14,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  test-backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/backend
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
-      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+      - uses: actions/setup-go@v5
         with:
-          enable-cache: true
-          python-version: "3.10"
-      - run: uv venv --python 3.10
-      - run: uv pip install -r requirements.txt
-      - run: .venv/bin/pytest -v tests/
+          go-version-file: apps/backend/go.mod
+          cache-dependency-path: apps/backend/go.sum
+      - run: go vet ./...
+      - run: go test -v ./...
+
+  test-frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/frontend
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: yarn
+          cache-dependency-path: apps/frontend/yarn.lock
+      - run: yarn install
+      - run: yarn lint
+      - run: yarn build
 
   deploy:
-    needs: test
+    needs: [test-backend, test-frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
@@ -41,7 +60,7 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:github-actions
-      - name: Deploy backend
+      - name: Deploy backend and frontend
         run: |
           set -euo pipefail
           : "${DEPLOY_HOST:?DEPLOY_HOST production environment variable is required}"
@@ -56,10 +75,10 @@ jobs:
           tailscale ssh "vorlve@$DEPLOY_HOST" bash -se -- "$DEPLOY_SHA" <<'REMOTE'
           set -euo pipefail
           DEPLOY_SHA=$1
-          cd "$HOME/fundlytics/backend"
+          cd "$HOME/assessment"
 
           if [[ -n $(git status --porcelain --untracked-files=all) ]]; then
-            echo "Backend checkout has local changes; refusing to deploy" >&2
+            echo "Monorepo checkout has local changes; refusing to deploy" >&2
             exit 1
           fi
 
@@ -68,20 +87,21 @@ jobs:
           [[ "$(git rev-parse HEAD)" == "${DEPLOY_SHA,,}" ]]
           [[ -z $(git status --porcelain --untracked-files=all) ]]
 
-          cd ..
-          docker compose up -d --build fundlytics-backend
+          docker compose up -d --build backend frontend
 
-          mapfile -t BACKEND_CONTAINER_IDS < <(
-            docker compose ps -q fundlytics-backend
-          )
-          [[ "${#BACKEND_CONTAINER_IDS[@]}" -eq 1 ]]
-          BACKEND_CONTAINER_ID=${BACKEND_CONTAINER_IDS[0]}
-          [[ -n "$BACKEND_CONTAINER_ID" ]]
-          [[ "$(docker inspect -f '{{.State.Running}}' \
-            "$BACKEND_CONTAINER_ID")" == true ]]
+          for service in backend frontend; do
+            mapfile -t CONTAINER_IDS < <(
+              docker compose ps -q "$service"
+            )
+            [[ "${#CONTAINER_IDS[@]}" -eq 1 ]]
+            CONTAINER_ID=${CONTAINER_IDS[0]}
+            [[ -n "$CONTAINER_ID" ]]
+            [[ "$(docker inspect -f '{{.State.Running}}' \
+              "$CONTAINER_ID")" == true ]]
+          done
 
           curl --fail --silent --show-error \
             --retry 20 --retry-delay 3 --retry-max-time 90 \
             --retry-all-errors --connect-timeout 5 --max-time 10 \
-            http://127.0.0.1:8000/health
+            http://127.0.0.1:8081/health
           REMOTE
