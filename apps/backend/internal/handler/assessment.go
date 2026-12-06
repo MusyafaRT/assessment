@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 
 	"assessment/backend/internal/middleware"
@@ -12,11 +13,31 @@ import (
 
 // AssessmentHandler menangani endpoint assessments (CRUD + publish + versi).
 type AssessmentHandler struct {
-	service *service.AssessmentService
+	service  *service.AssessmentService
+	findRole func(ctx context.Context, userID string) (string, error)
 }
 
-func NewAssessmentHandler(s *service.AssessmentService) *AssessmentHandler {
-	return &AssessmentHandler{service: s}
+func NewAssessmentHandler(
+	s *service.AssessmentService,
+	findRole ...func(ctx context.Context, userID string) (string, error),
+) *AssessmentHandler {
+	var lookup func(ctx context.Context, userID string) (string, error)
+	if len(findRole) > 0 {
+		lookup = findRole[0]
+	}
+	return &AssessmentHandler{service: s, findRole: lookup}
+}
+
+func (h *AssessmentHandler) isPrivileged(c *gin.Context) bool {
+	if h.findRole == nil {
+		return true
+	}
+	userID, ok := middleware.UserIDFromContext(c)
+	if !ok {
+		return false
+	}
+	role, err := h.findRole(c.Request.Context(), userID)
+	return err == nil && (role == "instructor" || role == "admin")
 }
 
 // CreateAssessmentRequest payload pembuatan assessment (versi 1, draft).
@@ -87,6 +108,10 @@ func (h *AssessmentHandler) List(c *gin.Context) {
 	if v := c.Query("status"); v != "" {
 		f.Status = &v
 	}
+	if !h.isPrivileged(c) {
+		published := "published"
+		f.Status = &published
+	}
 	if v := c.Query("course_id"); v != "" {
 		f.CourseID = &v
 	}
@@ -114,6 +139,10 @@ func (h *AssessmentHandler) Get(c *gin.Context) {
 	a, err := h.service.Get(c.Request.Context(), c.Param("id"))
 	if err != nil {
 		respondError(c, err)
+		return
+	}
+	if !h.isPrivileged(c) && a.Status != "published" {
+		c.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
 		return
 	}
 	c.JSON(http.StatusOK, a)

@@ -48,7 +48,7 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 	// ===== Handler =====
 	userHandler := handler.NewUserHandler(userService, cfg)
 	courseHandler := handler.NewCourseHandler(courseService)
-	assessmentHandler := handler.NewAssessmentHandler(assessmentService)
+	assessmentHandler := handler.NewAssessmentHandler(assessmentService, userRepo.FindRole)
 	sectionHandler := handler.NewSectionHandler(sectionService)
 	questionHandler := handler.NewQuestionHandler(questionService)
 	choiceHandler := handler.NewChoiceHandler(choiceService)
@@ -73,22 +73,28 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 			usersGroup.GET("/me", userHandler.Me)
 		}
 
-		// ===== Courses (instructor/admin) =====
+		// ===== Courses (read: semua user login, write: instructor/admin) =====
+		coursesRead := api.Group("/courses", auth)
+		{
+			coursesRead.GET("", courseHandler.List)
+			coursesRead.GET("/:id", courseHandler.Get)
+		}
 		courses := api.Group("/courses", auth, instructorOnly)
 		{
 			courses.POST("", courseHandler.Create)
-			courses.GET("", courseHandler.List)
-			courses.GET("/:id", courseHandler.Get)
 			courses.PATCH("/:id", courseHandler.Update)
 			courses.DELETE("/:id", courseHandler.Delete)
 		}
 
-		// ===== Authoring assessments (instructor/admin) =====
+		// ===== Assessments (read: semua user login [non-instructor hanya published], write: instructor/admin) =====
+		assessmentsRead := api.Group("/assessments", auth)
+		{
+			assessmentsRead.GET("", assessmentHandler.List)
+			assessmentsRead.GET("/:id", assessmentHandler.Get)
+		}
 		assessments := api.Group("/assessments", auth, instructorOnly)
 		{
 			assessments.POST("", assessmentHandler.Create)
-			assessments.GET("", assessmentHandler.List)
-			assessments.GET("/:id", assessmentHandler.Get)
 			assessments.PATCH("/:id", assessmentHandler.Update)
 			assessments.DELETE("/:id", assessmentHandler.Delete)
 			assessments.POST("/:id/publish", assessmentHandler.Publish)
