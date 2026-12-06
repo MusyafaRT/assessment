@@ -4,6 +4,7 @@
   import Card from '../lib/components/ui/Card.svelte';
   import Input from '../lib/components/ui/Input.svelte';
   import Label from '../lib/components/ui/Label.svelte';
+  import { authStore } from '../stores';
   import { theme } from '../lib/theme.svelte';
   import type { SessionUser, UserRole } from '../types';
 
@@ -13,18 +14,33 @@
 
   let { onLoginSuccess }: Props = $props();
 
+  let mode = $state<'login' | 'register'>('login');
   let role = $state<UserRole>('answerer');
+  let fullName = $state('');
   let email = $state('');
   let password = $state('');
+  let fullNameError = $state('');
   let emailError = $state('');
   let passwordError = $state('');
+  let authError = $state('');
+  let submitting = $state(false);
 
+  let fullNameEl: HTMLInputElement | undefined = $state();
   let emailEl: HTMLInputElement | undefined = $state();
   let passwordEl: HTMLInputElement | undefined = $state();
 
-  function handleSubmit(e: SubmitEvent) {
+  async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
     let valid = true;
+    authError = '';
+
+    if (mode === 'register' && !fullName.trim()) {
+      fullNameError = 'Enter your full name.';
+      fullNameEl?.focus();
+      valid = false;
+    } else {
+      fullNameError = '';
+    }
 
     if (!email.trim() || !email.includes('@')) {
       emailError = 'Enter a valid email address.';
@@ -34,8 +50,11 @@
       emailError = '';
     }
 
-    if (!password.trim()) {
-      passwordError = 'Enter your password.';
+    if (!password.trim() || (mode === 'register' && password.trim().length < 8)) {
+      passwordError =
+        mode === 'register'
+          ? 'Password must be at least 8 characters.'
+          : 'Enter your password.';
       if (valid) passwordEl?.focus();
       valid = false;
     } else {
@@ -44,23 +63,23 @@
 
     if (!valid) return;
 
-    const namePart = email.split('@')[0] || 'User';
-    onLoginSuccess({
-      name: namePart,
-      email: email.trim(),
-      role,
-    });
-  }
-
-  function handleDemoLogin(demoRole: UserRole) {
-    onLoginSuccess({
-      name: demoRole === 'answerer' ? 'Alex Student' : 'Dr. Nadia Kusuma',
-      email:
-        demoRole === 'answerer'
-          ? 'student@institution.edu'
-          : 'instructor@institution.edu',
-      role: demoRole,
-    });
+    submitting = true;
+    try {
+      const user =
+        mode === 'register'
+          ? await authStore.registerAndLogin(
+              email.trim(),
+              fullName.trim(),
+              password,
+              role
+            )
+          : await authStore.loginWithCredentials(email.trim(), password, role);
+      onLoginSuccess(user);
+    } catch (err) {
+      authError = err instanceof Error ? err.message : 'Authentication failed.';
+    } finally {
+      submitting = false;
+    }
   }
 </script>
 
@@ -93,9 +112,21 @@
     <div class="w-full max-w-[420px]">
       <Card>
         <form aria-labelledby="h-login" onsubmit={handleSubmit} novalidate>
-          <h1 id="h-login" class="mb-1">Sign in</h1>
+          <div class="mb-4 flex items-center justify-between gap-2">
+            <h1 id="h-login">{mode === 'login' ? 'Sign in' : 'Create account'}</h1>
+            <button
+              type="button"
+              class="cursor-pointer text-xs font-medium text-primary hover:underline"
+              onclick={() => {
+                mode = mode === 'login' ? 'register' : 'login';
+                authError = '';
+              }}
+            >
+              {mode === 'login' ? 'Need an account?' : 'Back to sign in'}
+            </button>
+          </div>
           <p class="mb-5 text-sm text-muted-foreground">
-            Select your role to enter the workspace.
+            Select your workspace view and enter your credentials.
           </p>
 
           <div
@@ -143,6 +174,27 @@
           </div>
 
           <div class="flex flex-col gap-4">
+            {#if mode === 'register'}
+              <div>
+                <Label for="login-fullname">Full name</Label>
+                <Input
+                  bind:ref={fullNameEl}
+                  id="login-fullname"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="John Doe"
+                  bind:value={fullName}
+                  aria-invalid={fullNameError ? 'true' : undefined}
+                  oninput={() => {
+                    if (fullNameError) fullNameError = '';
+                  }}
+                />
+                {#if fullNameError}
+                  <p class="field-error" role="alert">{fullNameError}</p>
+                {/if}
+              </div>
+            {/if}
+
             <div>
               <Label for="login-email">Email</Label>
               <Input
@@ -182,35 +234,21 @@
             </div>
           </div>
 
-          <Button type="submit" variant="default" class="mt-6 w-full">
-            Sign in as {role === 'answerer' ? 'Answerer' : 'Assessment Maker'}
-          </Button>
-
-          <div class="mt-5 border-t border-divider pt-4">
-            <p class="mb-2.5 text-center text-xs text-muted-foreground">
-              Quick demo access
+          {#if authError}
+            <p class="mt-4 rounded-[var(--radius-chip)] border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">
+              {authError}
             </p>
-            <div class="grid grid-cols-2 gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onclick={() => handleDemoLogin('answerer')}
-              >
-                <PenLine class="size-3.5" />
-                Demo Answerer
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onclick={() => handleDemoLogin('maker')}
-              >
-                <SlidersHorizontal class="size-3.5" />
-                Demo Maker
-              </Button>
-            </div>
-          </div>
+          {/if}
+
+          <Button type="submit" variant="default" class="mt-6 w-full" disabled={submitting}>
+            {#if submitting}
+              Connecting...
+            {:else if mode === 'register'}
+              Create account &amp; enter as {role === 'answerer' ? 'Answerer' : 'Assessment Maker'}
+            {:else}
+              Sign in as {role === 'answerer' ? 'Answerer' : 'Assessment Maker'}
+            {/if}
+          </Button>
         </form>
       </Card>
     </div>

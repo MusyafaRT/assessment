@@ -1,7 +1,18 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import TopBar from './components/TopBar.svelte';
-  import { appStore } from './lib/store.svelte';
+  import {
+    assessmentStore,
+    attemptStore,
+    authStore,
+    courseStore,
+    ensureAllQuestionsLoaded,
+    ensureAssessmentTree,
+    initWorkspace,
+    loadWorkspaceData,
+    logoutAll,
+    questionStore,
+  } from './stores';
   import AnswererHomeScreen from './screens/AnswererHomeScreen.svelte';
   import AssessmentDetailScreen from './screens/AssessmentDetailScreen.svelte';
   import AssessmentScreen from './screens/AssessmentScreen.svelte';
@@ -33,12 +44,12 @@
 
   function getScreenFromHash(): ScreenId {
     const hash = window.location.hash.replace(/^#/, '') as ScreenId;
-    if (!appStore.session) return 'login';
+    if (!authStore.session) return 'login';
     if (!VALID_SCREENS.includes(hash) || hash === 'login') {
-      return appStore.session.role === 'answerer' ? 'answerer-home' : 'courses';
+      return authStore.session.role === 'answerer' ? 'answerer-home' : 'courses';
     }
     if (
-      appStore.session.role === 'answerer' &&
+      authStore.session.role === 'answerer' &&
       MAKER_SCREENS.includes(hash)
     ) {
       return 'answerer-home';
@@ -48,19 +59,36 @@
 
   let activeScreen = $state<ScreenId>(getScreenFromHash());
   let assessmentCourseFilter = $state<string>('all');
-  let detailAssessmentId = $state<string>(appStore.assessments[0]?.id ?? '');
+  let detailAssessmentId = $state<string>(assessmentStore.assessments[0]?.id ?? '');
   let questionAssessmentFilter = $state<string>('all');
   let questionSectionFilter = $state<string>('all');
-  let detailQuestionId = $state<string>(appStore.questions[0]?.id ?? '');
+  let detailQuestionId = $state<string>(questionStore.questions[0]?.id ?? '');
   let worksheetAssessmentId = $state<string>(
-    appStore.getPublishedAssessments()[0]?.id ??
-      appStore.assessments[0]?.id ??
+    assessmentStore.getPublishedAssessments()[0]?.id ??
+      assessmentStore.assessments[0]?.id ??
       ''
   );
   let worksheetPreviewMode = $state<boolean>(false);
   let worksheetReturnScreen = $state<ScreenId>('answerer-home');
 
+  const globalError = $derived(
+    authStore.error ||
+      courseStore.error ||
+      assessmentStore.error ||
+      questionStore.error ||
+      attemptStore.error
+  );
+
+  function clearGlobalError() {
+    authStore.clearError();
+    courseStore.clearError();
+    assessmentStore.clearError();
+    questionStore.clearError();
+    attemptStore.clearError();
+  }
+
   onMount(() => {
+    void initWorkspace();
     const onHashChange = () => {
       activeScreen = getScreenFromHash();
     };
@@ -71,20 +99,27 @@
   function navigate(screen: ScreenId) {
     activeScreen = screen;
     window.history.replaceState(null, '', `#${screen}`);
+    if (screen === 'questions') {
+      void ensureAllQuestionsLoaded();
+    } else if (screen === 'assessment-detail' && detailAssessmentId) {
+      void ensureAssessmentTree(detailAssessmentId);
+    }
   }
 
   function handleLoginSuccess(user: SessionUser) {
-    appStore.login(user);
+    authStore.login(user);
+    void loadWorkspaceData();
     navigate(user.role === 'answerer' ? 'answerer-home' : 'courses');
   }
 
   function handleSwitchRole(role: UserRole) {
-    appStore.switchRole(role);
+    authStore.switchRole(role);
+    void loadWorkspaceData();
     navigate(role === 'answerer' ? 'answerer-home' : 'courses');
   }
 
   function handleLogout() {
-    appStore.logout();
+    logoutAll();
     navigate('login');
   }
 
@@ -95,12 +130,18 @@
 
   function handleOpenAssessmentDetail(assessmentId: string) {
     detailAssessmentId = assessmentId;
+    void ensureAssessmentTree(assessmentId);
     navigate('assessment-detail');
   }
 
   function handleOpenQuestions(assessmentId: string, sectionId = 'all') {
     questionAssessmentFilter = assessmentId;
     questionSectionFilter = sectionId;
+    if (assessmentId !== 'all') {
+      void ensureAssessmentTree(assessmentId);
+    } else {
+      void ensureAllQuestionsLoaded();
+    }
     navigate('questions');
   }
 
@@ -113,6 +154,7 @@
     worksheetAssessmentId = assessmentId;
     worksheetPreviewMode = true;
     worksheetReturnScreen = activeScreen;
+    void ensureAssessmentTree(assessmentId);
     navigate('worksheet');
   }
 
@@ -137,7 +179,7 @@
   }
 </script>
 
-{#if !appStore.session || activeScreen === 'login'}
+{#if !authStore.session || activeScreen === 'login'}
   <LoginScreen onLoginSuccess={handleLoginSuccess} />
 {:else if activeScreen === 'worksheet'}
   <WorksheetScreen
@@ -149,13 +191,36 @@
   <div class="min-h-screen bg-background text-foreground">
     <TopBar
       {activeScreen}
-      role={appStore.session.role}
+      role={authStore.session.role}
       onNavigate={navigate}
       onSwitchRole={handleSwitchRole}
       onLogout={handleLogout}
     />
     <main class="app-container page-shell py-6 pb-16">
-      {#if activeScreen === 'answerer-home' || appStore.session.role === 'answerer'}
+      {#if globalError}
+        <div
+          class="mb-4 flex items-center justify-between gap-3 rounded-[var(--radius-chip)] border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive"
+          role="alert"
+        >
+          <span>{globalError}</span>
+          <button
+            type="button"
+            class="cursor-pointer text-xs font-medium underline"
+            onclick={clearGlobalError}
+          >
+            Dismiss
+          </button>
+        </div>
+      {/if}
+      {#if authStore.forbiddenMaker && authStore.session.role === 'maker'}
+        <div
+          class="mb-4 rounded-[var(--radius-chip)] border border-border bg-muted px-4 py-2.5 text-sm text-muted-foreground"
+          role="status"
+        >
+          Your account has participant permissions only. Maker endpoints require an instructor or admin role.
+        </div>
+      {/if}
+      {#if activeScreen === 'answerer-home' || authStore.session.role === 'answerer'}
         <AnswererHomeScreen onStartAssessment={handleStartAssessment} />
       {:else if activeScreen === 'courses'}
         <CourseScreen onOpenAssessments={handleOpenAssessmentsForCourse} />

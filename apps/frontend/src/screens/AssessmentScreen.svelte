@@ -14,7 +14,12 @@
   import Card from '../lib/components/ui/Card.svelte';
   import Input from '../lib/components/ui/Input.svelte';
   import Select from '../lib/components/ui/Select.svelte';
-  import { appStore } from '../lib/store.svelte';
+  import {
+    assessmentStore,
+    courseStore,
+    deleteAssessmentCascade,
+    questionStore,
+  } from '../stores';
   import { formatNumber, type AssessmentItem } from '../types';
 
   interface Props {
@@ -41,7 +46,7 @@
 
   const filteredAssessments = $derived.by(() => {
     const q = searchQuery.trim().toLowerCase();
-    return appStore.assessments.filter((item) => {
+    return assessmentStore.assessments.filter((item) => {
       if (courseFilterId !== 'all' && item.courseId !== courseFilterId) {
         return false;
       }
@@ -49,7 +54,7 @@
         return false;
       }
       if (!q) return true;
-      const course = appStore.getCourse(item.courseId);
+      const course = courseStore.getCourse(item.courseId);
       return (
         item.title.toLowerCase().includes(q) ||
         (course?.code.toLowerCase().includes(q) ?? false) ||
@@ -58,18 +63,20 @@
     });
   });
 
-  function handleAddAssessment() {
+  async function handleAddAssessment() {
     const targetCourseId =
       courseFilterId !== 'all'
         ? courseFilterId
-        : (appStore.courses[0]?.id ?? '');
+        : (courseStore.courses[0]?.id ?? '');
     if (!targetCourseId) return;
-    const created = appStore.createAssessment(targetCourseId);
-    onOpenDetail(created.id);
+    const created = await assessmentStore.createAssessment(targetCourseId);
+    if (created) {
+      onOpenDetail(created.id);
+    }
   }
 
   function handleDelete(id: string) {
-    appStore.deleteAssessment(id);
+    void deleteAssessmentCascade(id);
     statusMessage = 'Assessment deleted.';
   }
 </script>
@@ -85,7 +92,7 @@
     <Button
       type="button"
       variant="default"
-      disabled={appStore.courses.length === 0}
+      disabled={courseStore.courses.length === 0}
       onclick={handleAddAssessment}
     >
       <Plus class="size-4" />
@@ -116,7 +123,7 @@
             onchange={(e) => onChangeCourseFilter(e.currentTarget.value)}
           >
             <option value="all">All courses</option>
-            {#each appStore.courses as c (c.id)}
+            {#each courseStore.courses as c (c.id)}
               <option value={c.id}>{c.code} · {c.name}</option>
             {/each}
           </Select>
@@ -143,7 +150,7 @@
       </div>
     </div>
 
-    {#if appStore.assessments.length === 0}
+    {#if assessmentStore.assessments.length === 0}
       <div class="empty-state">
         <p class="mx-auto mb-4 max-w-md text-sm text-muted-foreground">
           No assessments yet. Create your first assessment to get started.
@@ -151,7 +158,7 @@
         <Button
           type="button"
           variant="default"
-          disabled={appStore.courses.length === 0}
+          disabled={courseStore.courses.length === 0}
           onclick={handleAddAssessment}
         >
           <Plus class="size-4" />
@@ -179,9 +186,9 @@
       <!-- Mobile cards -->
       <div class="flex flex-col gap-3 sm:hidden">
         {#each filteredAssessments as item (item.id)}
-          {@const course = appStore.getCourse(item.courseId)}
-          {@const secCount = appStore.getSectionsByAssessment(item.id).length}
-          {@const qCount = appStore.getQuestionsByAssessment(item.id).length}
+          {@const course = courseStore.getCourse(item.courseId)}
+          {@const secCount = assessmentStore.getSectionsByAssessment(item.id).length}
+          {@const qCount = questionStore.getQuestionsByAssessment(item.id).length}
           <Card class="p-4">
             <div class="flex items-start justify-between gap-2">
               <div>
@@ -289,9 +296,9 @@
           </thead>
           <tbody>
             {#each filteredAssessments as item (item.id)}
-              {@const course = appStore.getCourse(item.courseId)}
-              {@const secCount = appStore.getSectionsByAssessment(item.id).length}
-              {@const qCount = appStore.getQuestionsByAssessment(item.id).length}
+              {@const course = courseStore.getCourse(item.courseId)}
+              {@const secCount = assessmentStore.getSectionsByAssessment(item.id).length}
+              {@const qCount = questionStore.getQuestionsByAssessment(item.id).length}
               <tr
                 class="border-b border-divider transition-colors duration-150 ease-out last:border-b-0 hover:bg-muted/50"
               >

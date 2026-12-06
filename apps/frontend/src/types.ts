@@ -11,6 +11,7 @@ export type ScreenId =
   | 'question-detail';
 
 export interface SessionUser {
+  id?: string;
   name: string;
   email: string;
   role: UserRole;
@@ -29,6 +30,7 @@ export interface SectionItem {
   id: string;
   assessmentId: string;
   name: string;
+  description?: string;
   weight: number;
   order: number;
 }
@@ -38,9 +40,12 @@ export interface AssessmentItem {
   courseId: string;
   title: string;
   description: string;
+  instructions?: string;
   status: 'Published' | 'Draft';
   durationMinutes: number;
   passingScore: number;
+  maxAttempts?: number;
+  version?: number;
   openAt: string;
   closeAt: string;
 }
@@ -49,6 +54,7 @@ export interface ChoiceItem {
   id: string;
   text: string;
   isKey: boolean;
+  position?: number;
 }
 
 export interface QuestionItem {
@@ -57,13 +63,19 @@ export interface QuestionItem {
   text: string;
   weight: number;
   type: 'single' | 'multiple';
+  backendType?: string;
   explanation: string;
+  position?: number;
   choices: ChoiceItem[];
 }
 
 export interface AttemptItem {
+  id?: string;
   assessmentId: string;
+  assessmentTitle?: string;
+  attemptNumber?: number;
   answers: Record<string, string[]>;
+  textAnswers?: Record<string, string>;
   flagged: Record<string, boolean>;
   secondsLeft: number;
   status: 'in_progress' | 'submitted';
@@ -71,6 +83,7 @@ export interface AttemptItem {
   scorePercent?: number;
   earnedPoints?: number;
   totalPoints?: number;
+  passed?: boolean;
 }
 
 export const formatNumber = (value: number): string =>

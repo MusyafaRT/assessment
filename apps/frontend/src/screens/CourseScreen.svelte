@@ -16,7 +16,11 @@
   import Modal from '../lib/components/ui/Modal.svelte';
   import Select from '../lib/components/ui/Select.svelte';
   import Textarea from '../lib/components/ui/Textarea.svelte';
-  import { appStore } from '../lib/store.svelte';
+  import {
+    assessmentStore,
+    courseStore,
+    deleteCourseCascade,
+  } from '../stores';
   import { formatNumber, type CourseItem } from '../types';
 
   interface Props {
@@ -47,7 +51,7 @@
 
   const filteredCourses = $derived.by(() => {
     const q = searchQuery.trim().toLowerCase();
-    return appStore.courses.filter((c) => {
+    return courseStore.courses.filter((c) => {
       if (statusFilter !== 'All' && c.status !== statusFilter) return false;
       if (!q) return true;
       return (
@@ -94,13 +98,13 @@
   }
 
   function handleDelete(id: string) {
-    appStore.deleteCourse(id);
+    void deleteCourseCascade(id);
     if (editingId === id) closeModal();
     statusMessage = 'Course deleted.';
   }
 
   function handleArchive(id: string) {
-    appStore.archiveCourse(id);
+    courseStore.archiveCourse(id);
     statusMessage = 'Course archived.';
   }
 
@@ -135,10 +139,10 @@
     };
 
     if (editingId) {
-      appStore.updateCourse(editingId, payload);
+      courseStore.updateCourse(editingId, payload);
       statusMessage = 'Course changes saved.';
     } else {
-      appStore.createCourse(payload);
+      courseStore.createCourse(payload);
       statusMessage = 'New course created.';
     }
     closeModal();
@@ -194,7 +198,7 @@
       </div>
     </div>
 
-    {#if appStore.courses.length === 0}
+    {#if courseStore.courses.length === 0}
       <div class="empty-state">
         <p class="mx-auto mb-4 max-w-md text-sm text-muted-foreground">
           No courses yet. Create your first course so assessments have a home.
@@ -224,7 +228,7 @@
       <!-- Mobile cards -->
       <div class="flex flex-col gap-3 sm:hidden">
         {#each filteredCourses as course (course.id)}
-          {@const count = appStore.getAssessmentsByCourse(course.id).length}
+          {@const count = assessmentStore.getAssessmentsByCourse(course.id).length}
           <Card class="p-4">
             <div class="flex items-start justify-between gap-2">
               <div>
@@ -335,7 +339,7 @@
           </thead>
           <tbody>
             {#each filteredCourses as course (course.id)}
-              {@const count = appStore.getAssessmentsByCourse(course.id).length}
+              {@const count = assessmentStore.getAssessmentsByCourse(course.id).length}
               <tr
                 class="border-b border-divider transition-colors duration-150 ease-out last:border-b-0 hover:bg-muted/50"
               >

@@ -12,7 +12,12 @@
   import Card from '../lib/components/ui/Card.svelte';
   import Input from '../lib/components/ui/Input.svelte';
   import Select from '../lib/components/ui/Select.svelte';
-  import { appStore } from '../lib/store.svelte';
+  import {
+    assessmentStore,
+    courseStore,
+    ensureAllQuestionsLoaded,
+    questionStore,
+  } from '../stores';
   import { formatNumber } from '../types';
 
   interface Props {
@@ -36,20 +41,20 @@
 
   const availableSections = $derived(
     assessmentFilterId !== 'all'
-      ? appStore.getSectionsByAssessment(assessmentFilterId)
+      ? assessmentStore.getSectionsByAssessment(assessmentFilterId)
       : []
   );
 
   const filteredQuestions = $derived.by(() => {
     const q = searchQuery.trim().toLowerCase();
-    return appStore.questions
+    return questionStore.questions
       .map((question) => {
-        const section = appStore.getSection(question.sectionId);
+        const section = assessmentStore.getSection(question.sectionId);
         const assessment = section
-          ? appStore.getAssessment(section.assessmentId)
+          ? assessmentStore.getAssessment(section.assessmentId)
           : undefined;
         const course = assessment
-          ? appStore.getCourse(assessment.courseId)
+          ? courseStore.getCourse(assessment.courseId)
           : undefined;
         return { question, section, assessment, course };
       })
@@ -72,23 +77,29 @@
       });
   });
 
-  function handleAddQuestion() {
+  $effect(() => {
+    void ensureAllQuestionsLoaded();
+  });
+
+  async function handleAddQuestion() {
     let targetSectionId: string;
     if (sectionFilterId !== 'all') {
       targetSectionId = sectionFilterId;
     } else if (assessmentFilterId !== 'all') {
       targetSectionId =
-        appStore.getSectionsByAssessment(assessmentFilterId)[0]?.id ?? '';
+        assessmentStore.getSectionsByAssessment(assessmentFilterId)[0]?.id ?? '';
     } else {
-      targetSectionId = appStore.sections[0]?.id ?? '';
+      targetSectionId = assessmentStore.sections[0]?.id ?? '';
     }
     if (!targetSectionId) return;
-    const created = appStore.createQuestion(targetSectionId);
-    onOpenDetail(created.id);
+    const created = await questionStore.createQuestion(targetSectionId);
+    if (created) {
+      onOpenDetail(created.id);
+    }
   }
 
   function handleDelete(id: string) {
-    appStore.deleteQuestion(id);
+    questionStore.deleteQuestion(id);
     statusMessage = 'Question deleted.';
   }
 </script>
@@ -104,7 +115,7 @@
     <Button
       type="button"
       variant="default"
-      disabled={appStore.sections.length === 0}
+      disabled={assessmentStore.sections.length === 0}
       onclick={handleAddQuestion}
     >
       <Plus class="size-4" />
@@ -136,8 +147,8 @@
         }}
       >
         <option value="all">All assessments</option>
-        {#each appStore.assessments as a (a.id)}
-          {@const c = appStore.getCourse(a.courseId)}
+        {#each assessmentStore.assessments as a (a.id)}
+          {@const c = courseStore.getCourse(a.courseId)}
           <option value={a.id}>{c ? `${c.code} · ` : ''}{a.title}</option>
         {/each}
       </Select>
@@ -155,7 +166,7 @@
       </Select>
     </div>
 
-    {#if appStore.questions.length === 0}
+    {#if questionStore.questions.length === 0}
       <div class="empty-state">
         <p class="mx-auto mb-4 max-w-md text-sm text-muted-foreground">
           No questions yet. Create your first question to start adding choices.
@@ -163,7 +174,7 @@
         <Button
           type="button"
           variant="default"
-          disabled={appStore.sections.length === 0}
+          disabled={assessmentStore.sections.length === 0}
           onclick={handleAddQuestion}
         >
           <Plus class="size-4" />

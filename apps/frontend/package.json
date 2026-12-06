@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "api:generate": "swagger-typescript-api generate -p ../backend/docs/swagger.json -o ./src/api -n api.ts --axios",
+    "api:generate:remote": "swagger-typescript-api generate -p http://100.70.255.58:8081/swagger/doc.json -o ./src/api -n api.ts --axios",
     "prepare": "cd ../.. && husky"
   },
   "devDependencies": {
@@ -20,6 +22,7 @@
     "globals": "^17.13.0",
     "husky": "^9.1.7",
     "svelte-check": "^4.7.9",
+    "swagger-typescript-api": "^13.15.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.72.0",
@@ -28,11 +31,13 @@
   "dependencies": {
     "@tanstack/svelte-query": "^6.4.7",
     "@tanstack/svelte-table": "^9.3.2",
+    "axios": "^1.22.0",
     "bits-ui": "^2.22.0",
     "clsx": "^2.1.1",
     "lucide-svelte": "^1.0.1",
     "svelte": "^5.60.2",
     "tailwind-merge": "^3.7.3",
-    "tailwind-variants": "^4.1.0"
+    "tailwind-variants": "^4.1.0",
+    "zustand": "^5.1.0"
   }
 }

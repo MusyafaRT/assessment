@@ -11,7 +11,12 @@
   import Badge from '../lib/components/ui/Badge.svelte';
   import Button from '../lib/components/ui/Button.svelte';
   import Card from '../lib/components/ui/Card.svelte';
-  import { appStore } from '../lib/store.svelte';
+  import {
+    assessmentStore,
+    attemptStore,
+    courseStore,
+    questionStore,
+  } from '../stores';
   import { formatNumber } from '../types';
 
   interface Props {
@@ -22,11 +27,11 @@
 
   let selectedCourseId = $state<string>('all');
 
-  const publishedAssessments = $derived(appStore.getPublishedAssessments());
+  const publishedAssessments = $derived(assessmentStore.getPublishedAssessments());
 
   const coursesWithPublished = $derived.by(() => {
     const ids = new Set(publishedAssessments.map((a) => a.courseId));
-    return appStore.courses.filter((c) => ids.has(c.id));
+    return courseStore.courses.filter((c) => ids.has(c.id));
   });
 
   const filteredAssessments = $derived(
@@ -35,8 +40,8 @@
       : publishedAssessments.filter((a) => a.courseId === selectedCourseId)
   );
 
-  function handleRetake(assessmentId: string) {
-    appStore.resetAttempt(assessmentId);
+  async function handleRetake(assessmentId: string) {
+    await attemptStore.resetAttempt(assessmentId);
     onStartAssessment(assessmentId);
   }
 </script>
@@ -89,9 +94,9 @@
   {:else}
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
       {#each filteredAssessments as item (item.id)}
-        {@const course = appStore.getCourse(item.courseId)}
-        {@const questionCount = appStore.getQuestionsByAssessment(item.id).length}
-        {@const attempt = appStore.getAttempt(item.id)}
+        {@const course = courseStore.getCourse(item.courseId)}
+        {@const questionCount = questionStore.getQuestionsByAssessment(item.id).length}
+        {@const attempt = attemptStore.getAttempt(item.id)}
         {@const isSubmitted = attempt?.status === 'submitted'}
         {@const isInProgress = attempt?.status === 'in_progress'}
         {@const passed =

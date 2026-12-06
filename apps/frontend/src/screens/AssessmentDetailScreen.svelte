@@ -18,7 +18,14 @@
   import Label from '../lib/components/ui/Label.svelte';
   import Select from '../lib/components/ui/Select.svelte';
   import Textarea from '../lib/components/ui/Textarea.svelte';
-  import { appStore } from '../lib/store.svelte';
+  import {
+    assessmentStore,
+    courseStore,
+    deleteAssessmentCascade,
+    deleteSectionCascade,
+    ensureAssessmentTree,
+    questionStore,
+  } from '../stores';
   import { formatNumber } from '../types';
 
   interface Props {
@@ -34,9 +41,15 @@
   let statusMessage = $state('');
   let publishError = $state('');
 
-  const assessment = $derived(appStore.getAssessment(assessmentId));
+  const assessment = $derived(assessmentStore.getAssessment(assessmentId));
+
+  $effect(() => {
+    if (assessmentId) {
+      void ensureAssessmentTree(assessmentId);
+    }
+  });
   const sections = $derived(
-    assessment ? appStore.getSectionsByAssessment(assessment.id) : []
+    assessment ? assessmentStore.getSectionsByAssessment(assessment.id) : []
   );
 
   const totalWeight = $derived(
@@ -47,13 +60,13 @@
 
   function handleDelete() {
     if (!assessment) return;
-    appStore.deleteAssessment(assessment.id);
+    void deleteAssessmentCascade(assessment.id);
     onBack();
   }
 
-  function handleTogglePublish() {
+  async function handleTogglePublish() {
     if (!assessment) return;
-    const res = appStore.togglePublishAssessment(assessment.id);
+    const res = await assessmentStore.togglePublishAssessment(assessment.id);
     if (!res.ok) {
       publishError = res.error ?? 'Unable to publish assessment.';
       statusMessage = '';
@@ -61,8 +74,8 @@
       publishError = '';
       statusMessage =
         assessment.status === 'Published'
-          ? 'Assessment published.'
-          : 'Assessment moved to draft.';
+          ? 'Created new draft version.'
+          : 'Assessment published.';
     }
   }
 </script>
@@ -140,11 +153,11 @@
                 id="ad-course"
                 value={assessment.courseId}
                 onchange={(e) =>
-                  appStore.updateAssessment(assessment.id, {
+                  assessmentStore.updateAssessment(assessment.id, {
                     courseId: e.currentTarget.value,
                   })}
               >
-                {#each appStore.courses as c (c.id)}
+                {#each courseStore.courses as c (c.id)}
                   <option value={c.id}>{c.code} · {c.name}</option>
                 {/each}
               </Select>
@@ -157,7 +170,7 @@
                 value={assessment.title}
                 oninput={(e) => {
                   publishError = '';
-                  appStore.updateAssessment(assessment.id, {
+                  assessmentStore.updateAssessment(assessment.id, {
                     title: e.currentTarget.value,
                   });
                 }}
@@ -172,7 +185,7 @@
               placeholder="Brief instructions or topics covered..."
               value={assessment.description}
               oninput={(e) =>
-                appStore.updateAssessment(assessment.id, {
+                assessmentStore.updateAssessment(assessment.id, {
                   description: e.currentTarget.value,
                 })}
             />
@@ -187,7 +200,7 @@
                 class="tabular-nums"
                 value={assessment.durationMinutes}
                 oninput={(e) =>
-                  appStore.updateAssessment(assessment.id, {
+                  assessmentStore.updateAssessment(assessment.id, {
                     durationMinutes: Math.max(
                       1,
                       Number(e.currentTarget.value) || 0
@@ -203,7 +216,7 @@
                 class="tabular-nums"
                 value={assessment.passingScore}
                 oninput={(e) =>
-                  appStore.updateAssessment(assessment.id, {
+                  assessmentStore.updateAssessment(assessment.id, {
                     passingScore: Math.min(
                       100,
                       Math.max(0, Number(e.currentTarget.value) || 0)
@@ -221,7 +234,7 @@
                 id="ad-open"
                 value={assessment.openAt}
                 oninput={(e) =>
-                  appStore.updateAssessment(assessment.id, {
+                  assessmentStore.updateAssessment(assessment.id, {
                     openAt: e.currentTarget.value,
                   })}
               />
@@ -233,7 +246,7 @@
                 id="ad-close"
                 value={assessment.closeAt}
                 oninput={(e) =>
-                  appStore.updateAssessment(assessment.id, {
+                  assessmentStore.updateAssessment(assessment.id, {
                     closeAt: e.currentTarget.value,
                   })}
               />
@@ -271,7 +284,7 @@
         {:else}
           <div class="flex flex-col gap-2">
             {#each sections as sec, idx (sec.id)}
-              {@const secQCount = appStore.getQuestionsBySection(sec.id).length}
+              {@const secQCount = questionStore.getQuestionsBySection(sec.id).length}
               <div
                 class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 rounded-[var(--radius-chip)] border border-border bg-background p-3 sm:grid-cols-[auto_minmax(0,1fr)_88px_auto_auto]"
               >
@@ -287,7 +300,7 @@
                   placeholder="Section name"
                   value={sec.name}
                   oninput={(e) =>
-                    appStore.updateSection(sec.id, {
+                    assessmentStore.updateSection(sec.id, {
                       name: e.currentTarget.value,
                     })}
                 />
@@ -299,7 +312,7 @@
                   class="tabular-nums"
                   value={sec.weight}
                   oninput={(e) =>
-                    appStore.updateSection(sec.id, {
+                    assessmentStore.updateSection(sec.id, {
                       weight: Number(e.currentTarget.value) || 0,
                     })}
                 />
@@ -322,7 +335,7 @@
                     disabled={idx === 0}
                     aria-label="Move section up"
                     onclick={() =>
-                      appStore.moveSection(assessment.id, sec.id, 'up')}
+                      assessmentStore.moveSection(assessment.id, sec.id, 'up')}
                   >
                     <ChevronUp class="size-4" />
                   </Button>
@@ -333,14 +346,14 @@
                     disabled={idx === sections.length - 1}
                     aria-label="Move section down"
                     onclick={() =>
-                      appStore.moveSection(assessment.id, sec.id, 'down')}
+                      assessmentStore.moveSection(assessment.id, sec.id, 'down')}
                   >
                     <ChevronDown class="size-4" />
                   </Button>
                   <InlineConfirm
                     label="Delete"
                     small
-                    onConfirm={() => appStore.deleteSection(sec.id)}
+                    onConfirm={() => void deleteSectionCascade(sec.id)}
                   />
                 </div>
               </div>
@@ -353,7 +366,7 @@
           variant="outline"
           size="sm"
           class="mt-3"
-          onclick={() => appStore.createSection(assessment.id)}
+          onclick={() => assessmentStore.createSection(assessment.id)}
         >
           <Plus class="size-3.5" />
           Add section

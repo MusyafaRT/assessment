@@ -14,7 +14,11 @@
   import Label from '../lib/components/ui/Label.svelte';
   import Select from '../lib/components/ui/Select.svelte';
   import Textarea from '../lib/components/ui/Textarea.svelte';
-  import { appStore } from '../lib/store.svelte';
+  import {
+    assessmentStore,
+    courseStore,
+    questionStore,
+  } from '../stores';
   import type { QuestionItem } from '../types';
 
   interface Props {
@@ -27,14 +31,14 @@
   let validationError = $state('');
   let statusMessage = $state('');
 
-  const question = $derived(appStore.getQuestion(questionId));
+  const question = $derived(questionStore.getQuestion(questionId));
   const currentSection = $derived(
-    question ? appStore.getSection(question.sectionId) : undefined
+    question ? assessmentStore.getSection(question.sectionId) : undefined
   );
   const currentAssessmentId = $derived(currentSection?.assessmentId ?? '');
   const assessmentSections = $derived(
     currentAssessmentId
-      ? appStore.getSectionsByAssessment(currentAssessmentId)
+      ? assessmentStore.getSectionsByAssessment(currentAssessmentId)
       : []
   );
   const hasKey = $derived(
@@ -43,16 +47,16 @@
 
   function handleAssessmentChange(assessmentId: string) {
     if (!question) return;
-    const firstSec = appStore.getSectionsByAssessment(assessmentId)[0];
+    const firstSec = assessmentStore.getSectionsByAssessment(assessmentId)[0];
     if (firstSec) {
-      appStore.updateQuestion(question.id, { sectionId: firstSec.id });
+      questionStore.updateQuestion(question.id, { sectionId: firstSec.id });
     }
     statusMessage = '';
   }
 
   function handleDelete() {
     if (!question) return;
-    appStore.deleteQuestion(question.id);
+    questionStore.deleteQuestion(question.id);
     onBack();
   }
 
@@ -127,8 +131,8 @@
               value={currentAssessmentId}
               onchange={(e) => handleAssessmentChange(e.currentTarget.value)}
             >
-              {#each appStore.assessments as a (a.id)}
-                {@const c = appStore.getCourse(a.courseId)}
+              {#each assessmentStore.assessments as a (a.id)}
+                {@const c = courseStore.getCourse(a.courseId)}
                 <option value={a.id}>{c ? `${c.code} · ` : ''}{a.title}</option>
               {/each}
             </Select>
@@ -139,7 +143,7 @@
               id="qd-s"
               value={question.sectionId}
               onchange={(e) =>
-                appStore.updateQuestion(question.id, {
+                questionStore.updateQuestion(question.id, {
                   sectionId: e.currentTarget.value,
                 })}
             >
@@ -159,7 +163,7 @@
             oninput={(e) => {
               validationError = '';
               statusMessage = '';
-              appStore.updateQuestion(question.id, {
+              questionStore.updateQuestion(question.id, {
                 text: e.currentTarget.value,
               });
             }}
@@ -175,7 +179,7 @@
               class="tabular-nums"
               value={question.weight}
               oninput={(e) =>
-                appStore.updateQuestion(question.id, {
+                questionStore.updateQuestion(question.id, {
                   weight: Math.max(1, Number(e.currentTarget.value) || 0),
                 })}
             />
@@ -186,7 +190,7 @@
               id="qd-ty"
               value={question.type}
               onchange={(e) =>
-                appStore.updateQuestion(question.id, {
+                questionStore.updateQuestion(question.id, {
                   type: e.currentTarget.value as QuestionItem['type'],
                 })}
             >
@@ -224,7 +228,7 @@
                   onclick={() => {
                     validationError = '';
                     statusMessage = '';
-                    appStore.toggleChoiceKey(question.id, choice.id);
+                    questionStore.toggleChoiceKey(question.id, choice.id);
                   }}
                   class="grid size-11 shrink-0 cursor-pointer place-items-center text-xs font-medium"
                 >
@@ -252,7 +256,7 @@
                   oninput={(e) => {
                     validationError = '';
                     statusMessage = '';
-                    appStore.updateChoiceText(
+                    questionStore.updateChoiceText(
                       question.id,
                       choice.id,
                       e.currentTarget.value
@@ -271,7 +275,7 @@
                   label="Delete"
                   small
                   disabled={question.choices.length <= 2}
-                  onConfirm={() => appStore.deleteChoice(question.id, choice.id)}
+                  onConfirm={() => questionStore.deleteChoice(question.id, choice.id)}
                 />
               </div>
             {/each}
@@ -282,7 +286,7 @@
             variant="outline"
             size="sm"
             class="mt-3"
-            onclick={() => appStore.addChoice(question.id)}
+            onclick={() => questionStore.addChoice(question.id)}
           >
             <Plus class="size-3.5" />
             Add choice
@@ -296,7 +300,7 @@
             placeholder="Shown to answerers after submission..."
             value={question.explanation}
             oninput={(e) =>
-              appStore.updateQuestion(question.id, {
+              questionStore.updateQuestion(question.id, {
                 explanation: e.currentTarget.value,
               })}
           />

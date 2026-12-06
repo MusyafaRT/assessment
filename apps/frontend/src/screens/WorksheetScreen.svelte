@@ -17,7 +17,13 @@
   import Badge from '../lib/components/ui/Badge.svelte';
   import Button from '../lib/components/ui/Button.svelte';
   import Card from '../lib/components/ui/Card.svelte';
-  import { appStore } from '../lib/store.svelte';
+  import {
+    assessmentStore,
+    attemptStore,
+    courseStore,
+    ensureAssessmentTree,
+    questionStore,
+  } from '../stores';
   import { theme } from '../lib/theme.svelte';
   import { formatNumber, type AttemptItem } from '../types';
 
@@ -29,11 +35,11 @@
 
   let { assessmentId, previewMode = false, onExit }: Props = $props();
 
-  const assessment = $derived(appStore.getAssessment(assessmentId));
+  const assessment = $derived(assessmentStore.getAssessment(assessmentId));
   const course = $derived(
-    assessment ? appStore.getCourse(assessment.courseId) : undefined
+    assessment ? courseStore.getCourse(assessment.courseId) : undefined
   );
-  const items = $derived(appStore.getQuestionsByAssessment(assessmentId));
+  const items = $derived(questionStore.getQuestionsByAssessment(assessmentId));
 
   let currentIndex = $state(0);
   let confirmSubmit = $state(false);
@@ -51,6 +57,7 @@
     currentIndex = 0;
     confirmSubmit = false;
     if (previewMode) {
+      void ensureAssessmentTree(assessmentId);
       previewAttempt = {
         assessmentId,
         answers: {},
@@ -59,12 +66,12 @@
         status: 'in_progress',
       };
     } else {
-      appStore.startOrResumeAttempt(assessmentId);
+      void attemptStore.startOrResumeAttempt(assessmentId);
     }
   });
 
   const attempt = $derived(
-    previewMode ? previewAttempt : appStore.getAttempt(assessmentId)
+    previewMode ? previewAttempt : attemptStore.getAttempt(assessmentId)
   );
 
   onMount(() => {
@@ -77,7 +84,7 @@
           };
         }
       } else {
-        appStore.decrementTimer(assessmentId);
+        attemptStore.decrementTimer(assessmentId);
       }
     }, 1000);
     return () => window.clearInterval(id);
@@ -120,7 +127,7 @@
       else nextAnswers[q.id] = next;
       previewAttempt = { ...previewAttempt, answers: nextAnswers };
     } else {
-      appStore.toggleAnswer(assessmentId, q.id, choiceId, q.type);
+      attemptStore.toggleAnswer(assessmentId, q.id, choiceId, q.type);
     }
     statusText = 'Saved automatically';
   }
@@ -137,7 +144,7 @@
         },
       };
     } else {
-      appStore.toggleFlag(assessmentId, qId);
+      attemptStore.toggleFlag(assessmentId, qId);
     }
   }
 
@@ -170,7 +177,7 @@
         scorePercent,
       };
     } else {
-      appStore.submitAttempt(assessmentId);
+      attemptStore.submitAttempt(assessmentId);
     }
     confirmSubmit = false;
     statusText = 'Answers submitted';
@@ -186,8 +193,9 @@
         status: 'in_progress',
       };
     } else {
-      appStore.resetAttempt(assessmentId);
-      appStore.startOrResumeAttempt(assessmentId);
+      void attemptStore.resetAttempt(assessmentId).then(() => {
+        void attemptStore.startOrResumeAttempt(assessmentId);
+      });
     }
     currentIndex = 0;
     confirmSubmit = false;

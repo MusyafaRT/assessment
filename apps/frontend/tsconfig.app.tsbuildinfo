@@ -1,1 +1,1 @@
-{"root":["./src/main.ts","./src/types.ts","./src/lib/store.svelte.ts","./src/lib/theme.svelte.ts","./src/lib/utils.ts"],"version":"5.9.3"}
+{"root":["./src/main.ts","./src/types.ts","./src/api/api.ts","./src/lib/api.ts","./src/lib/theme.svelte.ts","./src/lib/utils.ts","./src/lib/zustand.svelte.ts","./src/stores/assessment.store.ts","./src/stores/attempt.store.ts","./src/stores/auth.store.ts","./src/stores/course.store.ts","./src/stores/index.ts","./src/stores/question.store.ts"],"version":"5.9.3"}
