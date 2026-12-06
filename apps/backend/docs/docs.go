@@ -493,7 +493,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Tanpa is_correct/model_answer/skor selama masih dikerjakan.",
+                "description": "Tanpa is_correct/model_answer/explanation_answer/skor selama masih dikerjakan.",
                 "produces": [
                     "application/json"
                 ],
@@ -1592,6 +1592,9 @@ const docTemplate = `{
                 "type"
             ],
             "properties": {
+                "explanation_answer": {
+                    "type": "string"
+                },
                 "model_answer": {
                     "type": "string"
                 },
@@ -1782,6 +1785,9 @@ const docTemplate = `{
         "handler.UpdateQuestionRequest": {
             "type": "object",
             "properties": {
+                "explanation_answer": {
+                    "type": "string"
+                },
                 "model_answer": {
                     "type": "string"
                 },
@@ -2142,6 +2148,9 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "explanation_answer": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -2202,6 +2211,10 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/model.ChoiceView"
                     }
+                },
+                "explanation_answer": {
+                    "description": "hanya saat reveal",
+                    "type": "string"
                 },
                 "id": {
                     "type": "string"

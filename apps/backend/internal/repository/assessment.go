@@ -235,8 +235,8 @@ func (r *assessmentRepository) CreateNewVersion(ctx context.Context, id string) 
 			SELECT o.id AS old_id, n.id AS new_id
 			FROM old_sections o JOIN new_sections n ON n.position = o.position
 		), new_questions AS (
-			INSERT INTO questions (section_id, type, text, points, model_answer, position)
-			SELECT m.new_id, q.type, q.text, q.points, q.model_answer, q.position
+			INSERT INTO questions (section_id, type, text, points, model_answer, explanation_answer, position)
+			SELECT m.new_id, q.type, q.text, q.points, q.model_answer, q.explanation_answer, q.position
 			FROM questions q JOIN sec_map m ON m.old_id = q.section_id
 			RETURNING id, section_id, position
 		), q_map AS (

@@ -53,8 +53,8 @@ type AttemptSectionView struct {
 	Questions []QuestionView `json:"questions"`
 }
 
-// QuestionView adalah soal yang dilihat peserta: tanpa model_answer dan
-// tanpa is_correct sampai attempt selesai.
+// QuestionView adalah soal yang dilihat peserta: tanpa model_answer,
+// explanation_answer, dan is_correct sampai attempt selesai.
 type QuestionView struct {
 	ID          string       `json:"id"`
 	Type        string       `json:"type"`
@@ -62,8 +62,9 @@ type QuestionView struct {
 	Points      float64      `json:"points"`
 	Position    int          `json:"position"`
 	Choices     []ChoiceView `json:"choices,omitempty"`
-	Answer      *AnswerView  `json:"answer,omitempty"`
-	ModelAnswer *string      `json:"model_answer,omitempty"` // hanya saat reveal
+	Answer            *AnswerView  `json:"answer,omitempty"`
+	ModelAnswer       *string      `json:"model_answer,omitempty"`       // hanya saat reveal
+	ExplanationAnswer *string      `json:"explanation_answer,omitempty"` // hanya saat reveal
 }
 
 // ChoiceView adalah pilihan jawaban tanpa kunci, kecuali saat reveal.

@@ -13,7 +13,9 @@ function computeSecondsLeft(deadlineAt, fallbackMinutes = 30) {
 function mapAttemptListItem(a) {
     const maxScore = a.max_score ?? 0;
     const totalScore = a.total_score ?? 0;
-    const isSubmitted = a.status === 'submitted' || a.status === 'graded';
+    const isSubmitted = a.status === 'submitted' ||
+        a.status === 'graded' ||
+        a.status === 'expired';
     return {
         id: a.id,
         assessmentId: a.assessment_id ?? '',
@@ -61,7 +63,7 @@ function applyAttemptView(view, currentAttempts) {
                 weight: qv.points ?? 1,
                 type: qv.type === 'multiple_choice' ? 'multiple' : 'single',
                 backendType: qv.type ?? 'single_choice',
-                explanation: qv.model_answer ?? '',
+                explanation: qv.explanation_answer ?? qv.model_answer ?? '',
                 position: qv.position ?? 1,
                 choices,
             });
@@ -81,7 +83,9 @@ function applyAttemptView(view, currentAttempts) {
     }
     const maxScore = view.max_score ?? 0;
     const totalScore = view.total_score ?? 0;
-    const isSubmitted = view.status === 'submitted' || view.status === 'graded';
+    const isSubmitted = view.status === 'submitted' ||
+        view.status === 'graded' ||
+        view.status === 'expired';
     const existing = currentAttempts[assessmentId];
     return {
         id: view.id,
@@ -111,9 +115,11 @@ export const useAttemptStore = createStore((set, get) => ({
         try {
             const res = await api.attempts.attemptsList();
             const nextAttempts = { ...get().attempts };
+            const seen = new Set();
             for (const item of res.data ?? []) {
-                if (!item.assessment_id)
+                if (!item.assessment_id || seen.has(item.assessment_id))
                     continue;
+                seen.add(item.assessment_id);
                 const mapped = mapAttemptListItem(item);
                 const existing = nextAttempts[item.assessment_id];
                 nextAttempts[item.assessment_id] = {
@@ -153,7 +159,12 @@ export const useAttemptStore = createStore((set, get) => ({
         }
         try {
             const res = await api.assessments.attemptsCreate(assessmentId);
-            const attempt = applyAttemptView(res.data, get().attempts);
+            let viewData = res.data;
+            if (res.data.id) {
+                const detailRes = await api.attempts.attemptsDetail(res.data.id);
+                viewData = detailRes.data;
+            }
+            const attempt = applyAttemptView(viewData, get().attempts);
             set((state) => ({
                 attempts: { ...state.attempts, [assessmentId]: attempt },
             }));
@@ -237,8 +248,9 @@ export const useAttemptStore = createStore((set, get) => ({
             return undefined;
         if (attempt.id) {
             try {
-                const res = await api.attempts.submitCreate(attempt.id);
-                const updated = applyAttemptView(res.data, get().attempts);
+                await api.attempts.submitCreate(attempt.id);
+                const detailRes = await api.attempts.attemptsDetail(attempt.id);
+                const updated = applyAttemptView(detailRes.data, get().attempts);
                 set((state) => ({
                     attempts: { ...state.attempts, [assessmentId]: updated },
                 }));
@@ -255,7 +267,12 @@ export const useAttemptStore = createStore((set, get) => ({
         set({ error: null });
         try {
             const res = await api.assessments.attemptsCreate(assessmentId);
-            const attempt = applyAttemptView(res.data, get().attempts);
+            let viewData = res.data;
+            if (res.data.id) {
+                const detailRes = await api.attempts.attemptsDetail(res.data.id);
+                viewData = detailRes.data;
+            }
+            const attempt = applyAttemptView(viewData, get().attempts);
             set((state) => ({
                 attempts: { ...state.attempts, [assessmentId]: attempt },
             }));

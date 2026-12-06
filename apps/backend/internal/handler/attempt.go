@@ -92,7 +92,7 @@ func (h *AttemptHandler) ListMine(c *gin.Context) {
 // hanya muncul setelah attempt selesai (submitted/expired/graded).
 //
 //	@Summary		Get my attempt detail
-//	@Description	Tanpa is_correct/model_answer/skor selama masih dikerjakan.
+//	@Description	Tanpa is_correct/model_answer/explanation_answer/skor selama masih dikerjakan.
 //	@Tags			attempts
 //	@Security		BearerAuth
 //	@Produce		json

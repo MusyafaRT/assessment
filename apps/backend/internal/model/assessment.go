@@ -69,9 +69,10 @@ type Question struct {
 	SectionID    string    `json:"section_id"`
 	Type         string    `json:"type"`
 	Text         string    `json:"text"`
-	Points       float64   `json:"points"`
-	ModelAnswer  *string   `json:"model_answer,omitempty"`
-	Position     int       `json:"position"`
+	Points            float64   `json:"points"`
+	ModelAnswer       *string   `json:"model_answer,omitempty"`
+	ExplanationAnswer *string   `json:"explanation_answer,omitempty"`
+	Position          int       `json:"position"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }

@@ -36,7 +36,7 @@ func (s *QuestionService) assertDraft(ctx context.Context, sectionID string) err
 	return nil
 }
 
-func (s *QuestionService) Create(ctx context.Context, sectionID string, qType, text string, points float64, modelAnswer *string, position *int) (*model.Question, error) {
+func (s *QuestionService) Create(ctx context.Context, sectionID string, qType, text string, points float64, modelAnswer, explanationAnswer *string, position *int) (*model.Question, error) {
 	if !slices.Contains(model.QuestionTypes, qType) {
 		return nil, fmt.Errorf("%w: tipe soal tidak dikenal: %s", ErrValidation, qType)
 	}
@@ -49,7 +49,7 @@ func (s *QuestionService) Create(ctx context.Context, sectionID string, qType, t
 	if err := s.assertDraft(ctx, sectionID); err != nil {
 		return nil, err
 	}
-	q, err := s.repo.Create(ctx, sectionID, qType, text, points, modelAnswer, position)
+	q, err := s.repo.Create(ctx, sectionID, qType, text, points, modelAnswer, explanationAnswer, position)
 	if err != nil {
 		return nil, mapRepoErr(err, "create question")
 	}

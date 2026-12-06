@@ -25,7 +25,7 @@ function mapQuestion(
     weight: q.points ?? 1,
     type: q.type === 'multiple_choice' ? 'multiple' : 'single',
     backendType: q.type ?? 'single_choice',
-    explanation: q.model_answer ?? '',
+    explanation: q.explanation_answer ?? '',
     position: q.position ?? 1,
     choices,
   };
@@ -206,7 +206,7 @@ export const useQuestionStore = createStore<QuestionState>((set, get) => ({
         text: patch.text,
         points: patch.weight,
         type: backendType,
-        model_answer: patch.explanation,
+        explanation_answer: patch.explanation,
         position: patch.position,
       });
 

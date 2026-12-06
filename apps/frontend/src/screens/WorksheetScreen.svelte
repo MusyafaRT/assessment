@@ -13,7 +13,7 @@
     Sun,
     XCircle,
   } from 'lucide-svelte';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import Badge from '../lib/components/ui/Badge.svelte';
   import Button from '../lib/components/ui/Button.svelte';
   import Card from '../lib/components/ui/Card.svelte';
@@ -23,6 +23,7 @@
     courseStore,
     ensureAssessmentTree,
     questionStore,
+    useAttemptStore,
   } from '../stores';
   import { theme } from '../lib/theme.svelte';
   import { formatNumber, type AttemptItem } from '../types';
@@ -39,7 +40,10 @@
   const course = $derived(
     assessment ? courseStore.getCourse(assessment.courseId) : undefined
   );
-  const items = $derived(questionStore.getQuestionsByAssessment(assessmentId));
+  const items = $derived.by(() => {
+    void assessmentStore.sections;
+    return questionStore.getQuestionsByAssessment(assessmentId);
+  });
 
   let currentIndex = $state(0);
   let confirmSubmit = $state(false);
@@ -54,20 +58,25 @@
   });
 
   $effect(() => {
-    currentIndex = 0;
-    confirmSubmit = false;
-    if (previewMode) {
-      void ensureAssessmentTree(assessmentId);
-      previewAttempt = {
-        assessmentId,
-        answers: {},
-        flagged: {},
-        secondsLeft: (assessment?.durationMinutes ?? 30) * 60,
-        status: 'in_progress',
-      };
-    } else {
-      void attemptStore.startOrResumeAttempt(assessmentId);
-    }
+    const id = assessmentId;
+    const isPreview = previewMode;
+    untrack(() => {
+      currentIndex = 0;
+      confirmSubmit = false;
+      if (!id) return;
+      if (isPreview) {
+        void ensureAssessmentTree(id);
+        previewAttempt = {
+          assessmentId: id,
+          answers: {},
+          flagged: {},
+          secondsLeft: (assessment?.durationMinutes ?? 30) * 60,
+          status: 'in_progress',
+        };
+      } else {
+        void useAttemptStore.getState().startOrResumeAttempt(id);
+      }
+    });
   });
 
   const attempt = $derived(
@@ -98,7 +107,9 @@
 
   const currentItem = $derived(items[currentIndex]);
   const answeredCount = $derived(
-    attempt ? Object.keys(attempt.answers).length : 0
+    attempt
+      ? Object.values(attempt.answers).filter((ids) => ids.length > 0).length
+      : 0
   );
   const flaggedCount = $derived(
     attempt
@@ -193,9 +204,7 @@
         status: 'in_progress',
       };
     } else {
-      void attemptStore.resetAttempt(assessmentId).then(() => {
-        void attemptStore.startOrResumeAttempt(assessmentId);
-      });
+      void attemptStore.resetAttempt(assessmentId);
     }
     currentIndex = 0;
     confirmSubmit = false;
@@ -291,6 +300,7 @@
       </div>
     {:else if isSubmitted && attempt}
       {@const passed =
+        attempt.passed ??
         (attempt.scorePercent ?? 0) >= (assessment?.passingScore ?? 70)}
       <div class="mx-auto flex max-w-[680px] flex-col gap-6">
         <Card>
@@ -391,10 +401,17 @@
                 {/each}
               </div>
 
-              {#if q.explanation}
-                <p class="mt-3 text-xs text-muted-foreground">
-                  {q.explanation}
-                </p>
+              {#if q.explanation.trim()}
+                <div
+                  class="mt-3 rounded-[var(--radius-chip)] border border-border bg-muted/60 px-3 py-2.5 text-sm"
+                >
+                  <div class="mb-1 text-xs font-medium text-muted-foreground">
+                    Explanation
+                  </div>
+                  <p class="whitespace-pre-line text-foreground">
+                    {q.explanation}
+                  </p>
+                </div>
               {/if}
             </Card>
           {/each}

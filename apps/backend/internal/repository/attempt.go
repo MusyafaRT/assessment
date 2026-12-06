@@ -444,7 +444,7 @@ func (r *attemptRepository) LoadView(ctx context.Context, attemptID string, incl
 	qKeys := ""
 	choiceKeys := ""
 	if includeKeys {
-		qKeys = `, q.model_answer`
+		qKeys = `, q.model_answer, q.explanation_answer`
 		choiceKeys = `, qc.is_correct`
 	}
 	rows, err := r.pool.Query(ctx, `
@@ -464,10 +464,11 @@ func (r *attemptRepository) LoadView(ctx context.Context, attemptID string, incl
 	for rows.Next() {
 		var x sq
 		var modelAnswer []byte
+		var explanationAnswer []byte
 		dest := []any{&x.SectionID, &x.SectionTitle, &x.SectionPosition,
 			&x.ID, &x.Type, &x.Text, &x.Points, &x.Position}
 		if includeKeys {
-			dest = append(dest, &modelAnswer)
+			dest = append(dest, &modelAnswer, &explanationAnswer)
 		}
 		if err := rows.Scan(dest...); err != nil {
 			return nil, err
@@ -478,6 +479,11 @@ func (r *attemptRepository) LoadView(ctx context.Context, attemptID string, incl
 				return nil, fmt.Errorf("decrypt model_answer: %w", err)
 			}
 			x.ModelAnswer = ma
+			ea, err := decryptStr(r.cipher, explanationAnswer)
+			if err != nil {
+				return nil, fmt.Errorf("decrypt explanation_answer: %w", err)
+			}
+			x.ExplanationAnswer = ea
 		}
 		flat = append(flat, x)
 	}

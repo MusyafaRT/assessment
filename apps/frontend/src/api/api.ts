@@ -41,6 +41,7 @@ export interface HandlerCreateCourseRequest {
 }
 
 export interface HandlerCreateQuestionRequest {
+  explanation_answer?: string;
   model_answer?: string;
   /** @example 2 */
   points?: number;
@@ -128,6 +129,7 @@ export interface HandlerUpdateCourseRequest {
 }
 
 export interface HandlerUpdateQuestionRequest {
+  explanation_answer?: string;
   model_answer?: string;
   points?: number;
   position?: number;
@@ -265,6 +267,7 @@ export interface ModelCourse {
 
 export interface ModelQuestion {
   created_at?: string;
+  explanation_answer?: string;
   id?: string;
   model_answer?: string;
   points?: number;
@@ -287,6 +290,8 @@ export interface ModelQuestionChoice {
 export interface ModelQuestionView {
   answer?: ModelAnswerView;
   choices?: ModelChoiceView[];
+  /** hanya saat reveal */
+  explanation_answer?: string;
   id?: string;
   /** hanya saat reveal */
   model_answer?: string;
@@ -737,7 +742,7 @@ export class Api<
       }),
 
     /**
-     * @description Tanpa is_correct/model_answer/skor selama masih dikerjakan.
+     * @description Tanpa is_correct/model_answer/explanation_answer/skor selama masih dikerjakan.
      *
      * @tags attempts
      * @name AttemptsDetail

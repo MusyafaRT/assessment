@@ -486,7 +486,7 @@
                         "BearerAuth": []
                     }
                 ],
-                "description": "Tanpa is_correct/model_answer/skor selama masih dikerjakan.",
+                "description": "Tanpa is_correct/model_answer/explanation_answer/skor selama masih dikerjakan.",
                 "produces": [
                     "application/json"
                 ],
@@ -1585,6 +1585,9 @@
                 "type"
             ],
             "properties": {
+                "explanation_answer": {
+                    "type": "string"
+                },
                 "model_answer": {
                     "type": "string"
                 },
@@ -1775,6 +1778,9 @@
         "handler.UpdateQuestionRequest": {
             "type": "object",
             "properties": {
+                "explanation_answer": {
+                    "type": "string"
+                },
                 "model_answer": {
                     "type": "string"
                 },
@@ -2135,6 +2141,9 @@
                 "created_at": {
                     "type": "string"
                 },
+                "explanation_answer": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -2195,6 +2204,10 @@
                     "items": {
                         "$ref": "#/definitions/model.ChoiceView"
                     }
+                },
+                "explanation_answer": {
+                    "description": "hanya saat reveal",
+                    "type": "string"
                 },
                 "id": {
                     "type": "string"

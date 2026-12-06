@@ -20,20 +20,22 @@ func NewQuestionHandler(s *service.QuestionService) *QuestionHandler {
 
 // CreateQuestionRequest payload pembuatan soal.
 type CreateQuestionRequest struct {
-	Type         string   `json:"type" binding:"required" example:"single_choice"`
-	Text         string   `json:"text" binding:"required" example:"Ibukota Indonesia?"`
-	Points       *float64 `json:"points" example:"2"`
-	ModelAnswer  *string  `json:"model_answer"`
-	Position     *int     `json:"position"`
+	Type              string   `json:"type" binding:"required" example:"single_choice"`
+	Text              string   `json:"text" binding:"required" example:"Ibukota Indonesia?"`
+	Points            *float64 `json:"points" example:"2"`
+	ModelAnswer       *string  `json:"model_answer"`
+	ExplanationAnswer *string  `json:"explanation_answer"`
+	Position          *int     `json:"position"`
 }
 
 // UpdateQuestionRequest payload pembaruan soal; nil = biarkan.
 type UpdateQuestionRequest struct {
-	Type        *string   `json:"type"`
-	Text        *string   `json:"text" binding:"omitempty,min=1"`
-	Points      *float64  `json:"points"`
-	ModelAnswer *string   `json:"model_answer"`
-	Position    *int      `json:"position"`
+	Type              *string  `json:"type"`
+	Text              *string  `json:"text" binding:"omitempty,min=1"`
+	Points            *float64 `json:"points"`
+	ModelAnswer       *string  `json:"model_answer"`
+	ExplanationAnswer *string  `json:"explanation_answer"`
+	Position          *int     `json:"position"`
 }
 
 // Create membuat soal dalam satu section (draft only).
@@ -58,7 +60,7 @@ func (h *QuestionHandler) Create(c *gin.Context) {
 		points = *req.Points
 	}
 	q, err := h.service.Create(c.Request.Context(), c.Param("id"),
-		req.Type, req.Text, points, req.ModelAnswer, req.Position)
+		req.Type, req.Text, points, req.ModelAnswer, req.ExplanationAnswer, req.Position)
 	if err != nil {
 		respondError(c, err)
 		return
@@ -119,7 +121,7 @@ func (h *QuestionHandler) Update(c *gin.Context) {
 	}
 	q, err := h.service.Update(c.Request.Context(), c.Param("id"), repository.QuestionUpdate{
 		Type: req.Type, Text: req.Text, Points: req.Points,
-		ModelAnswer: req.ModelAnswer, Position: req.Position,
+		ModelAnswer: req.ModelAnswer, ExplanationAnswer: req.ExplanationAnswer, Position: req.Position,
 	})
 	if err != nil {
 		respondError(c, err)

@@ -14,7 +14,7 @@ import (
 
 // QuestionRepository mendefinisikan akses data untuk questions.
 type QuestionRepository interface {
-	Create(ctx context.Context, sectionID string, qType, text string, points float64, modelAnswer *string, position *int) (*model.Question, error)
+	Create(ctx context.Context, sectionID string, qType, text string, points float64, modelAnswer, explanationAnswer *string, position *int) (*model.Question, error)
 	FindByID(ctx context.Context, id string) (*model.Question, error)
 	ListBySection(ctx context.Context, sectionID string) ([]model.Question, error)
 	// FindAssessmentID menelusuri question -> section -> assessment.
@@ -25,11 +25,12 @@ type QuestionRepository interface {
 
 // QuestionUpdate adalah field yang boleh diubah; nil = biarkan.
 type QuestionUpdate struct {
-	Type        *string
-	Text        *string
-	Points      *float64
-	ModelAnswer *string
-	Position    *int
+	Type              *string
+	Text              *string
+	Points            *float64
+	ModelAnswer       *string
+	ExplanationAnswer *string
+	Position          *int
 }
 
 type questionRepository struct {
@@ -43,12 +44,13 @@ func NewQuestionRepository(pool *pgxpool.Pool, cipher *crypto.Cipher) QuestionRe
 	return &questionRepository{pool: pool, cipher: cipher}
 }
 
-const questionColumns = `id::text, section_id::text, type::text, text, points, model_answer, position, created_at, updated_at`
+const questionColumns = `id::text, section_id::text, type::text, text, points, model_answer, explanation_answer, position, created_at, updated_at`
 
 func scanQuestion(cipher *crypto.Cipher, scan func(dest ...any) error) (*model.Question, error) {
 	q := &model.Question{}
 	var modelAnswer []byte
-	err := scan(&q.ID, &q.SectionID, &q.Type, &q.Text, &q.Points, &modelAnswer,
+	var explanationAnswer []byte
+	err := scan(&q.ID, &q.SectionID, &q.Type, &q.Text, &q.Points, &modelAnswer, &explanationAnswer,
 		&q.Position, &q.CreatedAt, &q.UpdatedAt)
 	if err != nil {
 		return nil, err
@@ -58,22 +60,30 @@ func scanQuestion(cipher *crypto.Cipher, scan func(dest ...any) error) (*model.Q
 	if err != nil {
 		return nil, fmt.Errorf("decrypt model_answer: %w", err)
 	}
+	q.ExplanationAnswer, err = decryptStr(cipher, explanationAnswer)
+	if err != nil {
+		return nil, fmt.Errorf("decrypt explanation_answer: %w", err)
+	}
 	return q, nil
 }
 
-func (r *questionRepository) Create(ctx context.Context, sectionID string, qType, text string, points float64, modelAnswer *string, position *int) (*model.Question, error) {
+func (r *questionRepository) Create(ctx context.Context, sectionID string, qType, text string, points float64, modelAnswer, explanationAnswer *string, position *int) (*model.Question, error) {
 	encAnswer, err := encryptStr(r.cipher, modelAnswer)
 	if err != nil {
 		return nil, fmt.Errorf("encrypt model_answer: %w", err)
 	}
+	encExplanation, err := encryptStr(r.cipher, explanationAnswer)
+	if err != nil {
+		return nil, fmt.Errorf("encrypt explanation_answer: %w", err)
+	}
 	q, err := scanQuestion(r.cipher, func(dest ...any) error {
 		return r.pool.QueryRow(ctx, `
-			INSERT INTO questions (section_id, type, text, points, model_answer, position)
-			VALUES ($1::uuid, $2::question_type, $3, $4, $5,
-			        COALESCE($6, (SELECT COALESCE(MAX(position), 0) + 1
+			INSERT INTO questions (section_id, type, text, points, model_answer, explanation_answer, position)
+			VALUES ($1::uuid, $2::question_type, $3, $4, $5, $6,
+			        COALESCE($7, (SELECT COALESCE(MAX(position), 0) + 1
 			                      FROM questions WHERE section_id = $1::uuid)))
 			RETURNING `+questionColumns,
-			sectionID, qType, text, points, encAnswer, position,
+			sectionID, qType, text, points, encAnswer, encExplanation, position,
 		).Scan(dest...)
 	})
 	if err != nil {
@@ -141,18 +151,23 @@ func (r *questionRepository) Update(ctx context.Context, id string, in QuestionU
 	if err != nil {
 		return nil, fmt.Errorf("encrypt model_answer: %w", err)
 	}
+	encExplanation, err := encryptStr(r.cipher, in.ExplanationAnswer)
+	if err != nil {
+		return nil, fmt.Errorf("encrypt explanation_answer: %w", err)
+	}
 	q, err := scanQuestion(r.cipher, func(dest ...any) error {
 		return r.pool.QueryRow(ctx, `
 			UPDATE questions SET
-				type         = COALESCE($2::question_type, type),
-				text         = COALESCE($3, text),
-				points       = COALESCE($4::numeric, points),
-				model_answer = COALESCE($5, model_answer),
-				position     = COALESCE($6, position),
-				updated_at   = now()
+				type               = COALESCE($2::question_type, type),
+				text               = COALESCE($3, text),
+				points             = COALESCE($4::numeric, points),
+				model_answer       = COALESCE($5, model_answer),
+				explanation_answer = COALESCE($6, explanation_answer),
+				position           = COALESCE($7, position),
+				updated_at         = now()
 			WHERE id = $1::uuid
 			RETURNING `+questionColumns,
-			id, in.Type, in.Text, in.Points, encAnswer, in.Position,
+			id, in.Type, in.Text, in.Points, encAnswer, encExplanation, in.Position,
 		).Scan(dest...)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

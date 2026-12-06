@@ -50,6 +50,8 @@ definitions:
     type: object
   handler.CreateQuestionRequest:
     properties:
+      explanation_answer:
+        type: string
       model_answer:
         type: string
       points:
@@ -184,6 +186,8 @@ definitions:
     type: object
   handler.UpdateQuestionRequest:
     properties:
+      explanation_answer:
+        type: string
       model_answer:
         type: string
       points:
@@ -424,6 +428,8 @@ definitions:
     properties:
       created_at:
         type: string
+      explanation_answer:
+        type: string
       id:
         type: string
       model_answer:
@@ -464,6 +470,9 @@ definitions:
         items:
           $ref: '#/definitions/model.ChoiceView'
         type: array
+      explanation_answer:
+        description: hanya saat reveal
+        type: string
       id:
         type: string
       model_answer:
@@ -811,7 +820,8 @@ paths:
       - attempts
   /attempts/{id}:
     get:
-      description: Tanpa is_correct/model_answer/skor selama masih dikerjakan.
+      description: Tanpa is_correct/model_answer/explanation_answer/skor selama masih
+        dikerjakan.
       produces:
       - application/json
       responses:

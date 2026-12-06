@@ -315,7 +315,7 @@ export class Api extends HttpClient {
             ...params,
         }),
         /**
-         * @description Tanpa is_correct/model_answer/skor selama masih dikerjakan.
+         * @description Tanpa is_correct/model_answer/explanation_answer/skor selama masih dikerjakan.
          *
          * @tags attempts
          * @name AttemptsDetail
