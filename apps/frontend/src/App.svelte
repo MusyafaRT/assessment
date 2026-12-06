@@ -1,6 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import TopBar from './components/TopBar.svelte';
+  import AnswererHomeScreen from './screens/AnswererHomeScreen.svelte';
+  import AssessmentDetailScreen from './screens/AssessmentDetailScreen.svelte';
+  import AssessmentScreen from './screens/AssessmentScreen.svelte';
+  import CourseScreen from './screens/CourseScreen.svelte';
+  import LoginScreen from './screens/LoginScreen.svelte';
+  import QuestionDetailScreen from './screens/QuestionDetailScreen.svelte';
+  import QuestionsScreen from './screens/QuestionsScreen.svelte';
+  import WorksheetScreen from './screens/WorksheetScreen.svelte';
   import {
     assessmentStore,
     attemptStore,
@@ -13,14 +21,6 @@
     logoutAll,
     questionStore,
   } from './stores';
-  import AnswererHomeScreen from './screens/AnswererHomeScreen.svelte';
-  import AssessmentDetailScreen from './screens/AssessmentDetailScreen.svelte';
-  import AssessmentScreen from './screens/AssessmentScreen.svelte';
-  import CourseScreen from './screens/CourseScreen.svelte';
-  import LoginScreen from './screens/LoginScreen.svelte';
-  import QuestionDetailScreen from './screens/QuestionDetailScreen.svelte';
-  import QuestionsScreen from './screens/QuestionsScreen.svelte';
-  import WorksheetScreen from './screens/WorksheetScreen.svelte';
   import type { ScreenId, SessionUser, UserRole } from './types';
 
   const VALID_SCREENS: ScreenId[] = [
