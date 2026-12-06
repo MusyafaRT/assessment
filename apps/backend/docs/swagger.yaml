@@ -1,5 +1,98 @@
 basePath: /api
 definitions:
+  handler.CreateAssessmentRequest:
+    properties:
+      course_id:
+        example: uuid
+        type: string
+      description:
+        type: string
+      instructions:
+        type: string
+      max_attempts:
+        example: 2
+        type: integer
+      passing_score:
+        example: 70
+        type: number
+      time_limit_minutes:
+        example: 60
+        type: integer
+      title:
+        example: Ujian Tengah Semester
+        type: string
+    required:
+    - title
+    type: object
+  handler.CreateChoiceRequest:
+    properties:
+      content:
+        example: Jakarta
+        type: string
+      is_correct:
+        example: true
+        type: boolean
+      position:
+        type: integer
+    required:
+    - content
+    type: object
+  handler.CreateCourseRequest:
+    properties:
+      description:
+        example: Kumpulan ujian matematika
+        type: string
+      title:
+        example: Matematika Dasar
+        type: string
+    required:
+    - title
+    type: object
+  handler.CreateQuestionRequest:
+    properties:
+      model_answer:
+        type: string
+      points:
+        example: 2
+        type: number
+      position:
+        type: integer
+      text:
+        example: Ibukota Indonesia?
+        type: string
+      type:
+        example: single_choice
+        type: string
+    required:
+    - text
+    - type
+    type: object
+  handler.CreateSectionRequest:
+    properties:
+      description:
+        type: string
+      position:
+        example: 1
+        type: integer
+      time_limit_minutes:
+        type: integer
+      title:
+        example: Bagian A
+        type: string
+    required:
+    - title
+    type: object
+  handler.GradeAnswerRequest:
+    properties:
+      feedback:
+        example: Kurang penjelasan tentang klorofil
+        type: string
+      points:
+        example: 6
+        type: number
+    required:
+    - points
+    type: object
   handler.LoginRequest:
     properties:
       email:
@@ -36,6 +129,374 @@ definitions:
     - full_name
     - password
     type: object
+  handler.SaveAnswerRequest:
+    properties:
+      answer_text:
+        description: untuk isian/esai
+        example: fotosintesis adalah...
+        type: string
+      choice_ids:
+        description: untuk pilihan ganda
+        items:
+          type: string
+        type: array
+      question_id:
+        example: uuid
+        type: string
+    required:
+    - question_id
+    type: object
+  handler.UpdateAssessmentRequest:
+    properties:
+      course_id:
+        type: string
+      description:
+        type: string
+      instructions:
+        type: string
+      max_attempts:
+        type: integer
+      passing_score:
+        type: number
+      time_limit_minutes:
+        type: integer
+      title:
+        minLength: 1
+        type: string
+    type: object
+  handler.UpdateChoiceRequest:
+    properties:
+      content:
+        minLength: 1
+        type: string
+      is_correct:
+        type: boolean
+      position:
+        type: integer
+    type: object
+  handler.UpdateCourseRequest:
+    properties:
+      description:
+        type: string
+      title:
+        minLength: 1
+        type: string
+    type: object
+  handler.UpdateQuestionRequest:
+    properties:
+      model_answer:
+        type: string
+      points:
+        type: number
+      position:
+        type: integer
+      text:
+        minLength: 1
+        type: string
+      type:
+        type: string
+    type: object
+  handler.UpdateSectionRequest:
+    properties:
+      description:
+        type: string
+      position:
+        type: integer
+      time_limit_minutes:
+        type: integer
+      title:
+        minLength: 1
+        type: string
+    type: object
+  model.AnswerView:
+    properties:
+      answer_text:
+        type: string
+      choice_ids:
+        description: kosong = [] supaya JSON stabil
+        items:
+          type: string
+        type: array
+      feedback:
+        description: hanya saat reveal
+        type: string
+      id:
+        description: id attempt_answers, dipakai endpoint grade
+        type: string
+      is_correct:
+        description: hanya saat reveal
+        type: boolean
+      points_earned:
+        description: hanya saat reveal
+        type: number
+      points_possible:
+        description: hanya saat reveal
+        type: number
+    type: object
+  model.Assessment:
+    properties:
+      course_id:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      instructions:
+        type: string
+      lineage_id:
+        type: string
+      max_attempts:
+        type: integer
+      passing_score:
+        description: persen 0-100
+        type: number
+      published_at:
+        type: string
+      status:
+        type: string
+      time_limit_minutes:
+        type: integer
+      title:
+        type: string
+      updated_at:
+        type: string
+      version:
+        type: integer
+    type: object
+  model.Attempt:
+    properties:
+      assessment_id:
+        type: string
+      attempt_number:
+        type: integer
+      created_at:
+        type: string
+      deadline_at:
+        type: string
+      expired_at:
+        type: string
+      graded_at:
+        type: string
+      graded_by:
+        type: string
+      id:
+        type: string
+      max_score:
+        type: number
+      passed:
+        type: boolean
+      started_at:
+        type: string
+      status:
+        type: string
+      submitted_at:
+        type: string
+      total_score:
+        type: number
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  model.AttemptListItem:
+    properties:
+      assessment_id:
+        type: string
+      assessment_title:
+        type: string
+      attempt_number:
+        type: integer
+      created_at:
+        type: string
+      deadline_at:
+        type: string
+      expired_at:
+        type: string
+      graded_at:
+        type: string
+      graded_by:
+        type: string
+      id:
+        type: string
+      max_score:
+        type: number
+      passed:
+        type: boolean
+      started_at:
+        type: string
+      status:
+        type: string
+      submitted_at:
+        type: string
+      total_score:
+        type: number
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  model.AttemptSectionView:
+    properties:
+      id:
+        type: string
+      position:
+        type: integer
+      questions:
+        items:
+          $ref: '#/definitions/model.QuestionView'
+        type: array
+      title:
+        type: string
+    type: object
+  model.AttemptView:
+    properties:
+      assessment_id:
+        type: string
+      assessment_title:
+        type: string
+      attempt_number:
+        type: integer
+      created_at:
+        type: string
+      deadline_at:
+        type: string
+      expired_at:
+        type: string
+      graded_at:
+        type: string
+      graded_by:
+        type: string
+      id:
+        type: string
+      max_score:
+        type: number
+      passed:
+        type: boolean
+      sections:
+        items:
+          $ref: '#/definitions/model.AttemptSectionView'
+        type: array
+      started_at:
+        type: string
+      status:
+        type: string
+      submitted_at:
+        type: string
+      total_score:
+        type: number
+      updated_at:
+        type: string
+      user_id:
+        type: string
+    type: object
+  model.ChoiceView:
+    properties:
+      content:
+        type: string
+      id:
+        type: string
+      is_correct:
+        description: hanya saat reveal
+        type: boolean
+      position:
+        type: integer
+    type: object
+  model.Course:
+    properties:
+      created_at:
+        type: string
+      created_by:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.Question:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      model_answer:
+        type: string
+      points:
+        type: number
+      position:
+        type: integer
+      section_id:
+        type: string
+      text:
+        type: string
+      type:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.QuestionChoice:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      is_correct:
+        type: boolean
+      position:
+        type: integer
+      question_id:
+        type: string
+    type: object
+  model.QuestionView:
+    properties:
+      answer:
+        $ref: '#/definitions/model.AnswerView'
+      choices:
+        items:
+          $ref: '#/definitions/model.ChoiceView'
+        type: array
+      id:
+        type: string
+      model_answer:
+        description: hanya saat reveal
+        type: string
+      points:
+        type: number
+      position:
+        type: integer
+      text:
+        type: string
+      type:
+        type: string
+    type: object
+  model.Section:
+    properties:
+      assessment_id:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      position:
+        type: integer
+      time_limit_minutes:
+        type: integer
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
   model.User:
     properties:
       created_at:
@@ -57,6 +518,441 @@ info:
   title: Assessment Backend API
   version: "1.0"
 paths:
+  /assessments:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Assessment'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List assessments
+      tags:
+      - assessments
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Data assessment
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateAssessmentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Assessment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create assessment
+      tags:
+      - assessments
+  /assessments/{id}:
+    delete:
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete assessment (draft only)
+      tags:
+      - assessments
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Assessment'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get assessment
+      tags:
+      - assessments
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Field yang diubah
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UpdateAssessmentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Assessment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Update assessment (draft only)
+      tags:
+      - assessments
+  /assessments/{id}/attempts:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.AttemptListItem'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List attempts of an assessment
+      tags:
+      - attempts
+    post:
+      description: Buat sesi pengerjaan; deadline dihitung server.
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Attempt'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Start attempt
+      tags:
+      - attempts
+  /assessments/{id}/new-version:
+    post:
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Assessment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create new assessment version
+      tags:
+      - assessments
+  /assessments/{id}/publish:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Assessment'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Publish assessment
+      tags:
+      - assessments
+  /assessments/{id}/sections:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Section'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List sections
+      tags:
+      - sections
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Data section
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateSectionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Section'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create section
+      tags:
+      - sections
+  /attempts:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.AttemptListItem'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List my attempts
+      tags:
+      - attempts
+  /attempts/{id}:
+    get:
+      description: Tanpa is_correct/model_answer/skor selama masih dikerjakan.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.AttemptView'
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get my attempt detail
+      tags:
+      - attempts
+  /attempts/{id}/answers:
+    put:
+      consumes:
+      - application/json
+      description: Pilihan ganda kirim choice_ids; isian/esai kirim answer_text.
+      parameters:
+      - description: Jawaban
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.SaveAnswerRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Save answer
+      tags:
+      - attempts
+  /attempts/{id}/answers/{answerId}/grade:
+    post:
+      consumes:
+      - application/json
+      description: Attempt otomatis jadi graded saat semua jawaban dinilai.
+      parameters:
+      - description: Nilai
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.GradeAnswerRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Grade an answer
+      tags:
+      - attempts
+  /attempts/{id}/full:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.AttemptView'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get attempt detail with answer keys
+      tags:
+      - attempts
+  /attempts/{id}/submit:
+    post:
+      description: Lewat deadline (server) ditandai expired, bukan submitted.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Attempt'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Submit attempt
+      tags:
+      - attempts
   /auth/login:
     post:
       consumes:
@@ -137,6 +1033,182 @@ paths:
       summary: Register new user
       tags:
       - auth
+  /choices/{id}:
+    delete:
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Delete choice
+      tags:
+      - choices
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.QuestionChoice'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get choice
+      tags:
+      - choices
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Field yang diubah
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UpdateChoiceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.QuestionChoice'
+      security:
+      - BearerAuth: []
+      summary: Update choice
+      tags:
+      - choices
+  /courses:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Course'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List courses
+      tags:
+      - courses
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Data course
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateCourseRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Course'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create course
+      tags:
+      - courses
+  /courses/{id}:
+    delete:
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete course
+      tags:
+      - courses
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Course'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get course
+      tags:
+      - courses
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Field yang diubah
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UpdateCourseRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Course'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Update course
+      tags:
+      - courses
   /health:
     get:
       description: Check service health status
@@ -152,6 +1224,196 @@ paths:
       summary: Health check
       tags:
       - health
+  /questions/{id}:
+    delete:
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Delete question
+      tags:
+      - questions
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Question'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get question
+      tags:
+      - questions
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Field yang diubah
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UpdateQuestionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Question'
+      security:
+      - BearerAuth: []
+      summary: Update question
+      tags:
+      - questions
+  /questions/{id}/choices:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.QuestionChoice'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List choices
+      tags:
+      - choices
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Data pilihan
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateChoiceRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.QuestionChoice'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create choice
+      tags:
+      - choices
+  /sections/{id}:
+    delete:
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Delete section
+      tags:
+      - sections
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Section'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get section
+      tags:
+      - sections
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Field yang diubah
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UpdateSectionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Section'
+      security:
+      - BearerAuth: []
+      summary: Update section
+      tags:
+      - sections
+  /sections/{id}/questions:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Question'
+            type: array
+      security:
+      - BearerAuth: []
+      summary: List questions
+      tags:
+      - questions
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Data soal
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateQuestionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Question'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create question
+      tags:
+      - questions
   /users/me:
     get:
       description: Get profile information of authenticated user
