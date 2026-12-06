@@ -73,7 +73,7 @@
   });
 
   function handleAddQuestion() {
-    let targetSectionId = '';
+    let targetSectionId: string;
     if (sectionFilterId !== 'all') {
       targetSectionId = sectionFilterId;
     } else if (assessmentFilterId !== 'all') {
