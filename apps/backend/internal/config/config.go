@@ -19,6 +19,7 @@ type Config struct {
 	DBUser     string
 	DBPassword string
 	DBName     string
+	DBSSLMode  string
 
 	// JWTSecret adalah kunci untuk menandatangani token. WAJIB diganti di production.
 	JWTSecret string
@@ -65,6 +66,7 @@ func Load(env string) (*Config, error) {
 		DBUser:     getEnv("BE_DATABASE_USER", "user"),
 		DBPassword: getEnv("BE_DATABASE_PASSWORD", "password"),
 		DBName:     getEnv("BE_DATABASE_NAME", "mydb"),
+		DBSSLMode:  getEnv("BE_DATABASE_SSLMODE", "prefer"),
 		JWTSecret:  getEnv("BE_JWT_SECRET", "dev-secret-change-me"),
 		JWTExpiry:  jwtExpiry,
 	}, nil
@@ -108,6 +110,10 @@ func getEncryptionKey(env string) ([]byte, bool, error) {
 
 // DSN returns the PostgreSQL connection string built from the database fields.
 func (c *Config) DSN() string {
-	return fmt.Sprintf("postgresql://%s:%s@%s:%s/%s?sslmode=disable",
-		c.DBUser, c.DBPassword, c.DBHost, c.DBPort, c.DBName)
+	sslMode := c.DBSSLMode
+	if sslMode == "" {
+		sslMode = "prefer"
+	}
+	return fmt.Sprintf("postgresql://%s:%s@%s:%s/%s?sslmode=%s",
+		c.DBUser, c.DBPassword, c.DBHost, c.DBPort, c.DBName, sslMode)
 }
