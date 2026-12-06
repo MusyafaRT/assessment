@@ -58,6 +58,7 @@
   }
 
   let activeScreen = $state<ScreenId>(getScreenFromHash());
+  let answererCourseId = $state<string | null>(null);
   let assessmentCourseFilter = $state<string>('all');
   let detailAssessmentId = $state<string>(assessmentStore.assessments[0]?.id ?? '');
   let questionAssessmentFilter = $state<string>('all');
@@ -108,18 +109,21 @@
 
   function handleLoginSuccess(user: SessionUser) {
     authStore.login(user);
+    answererCourseId = null;
     void loadWorkspaceData();
     navigate(user.role === 'answerer' ? 'answerer-home' : 'courses');
   }
 
   function handleSwitchRole(role: UserRole) {
     authStore.switchRole(role);
+    answererCourseId = null;
     void loadWorkspaceData();
     navigate(role === 'answerer' ? 'answerer-home' : 'courses');
   }
 
   function handleLogout() {
     logoutAll();
+    answererCourseId = null;
     navigate('login');
   }
 
@@ -192,7 +196,10 @@
     <TopBar
       {activeScreen}
       role={authStore.session.role}
-      onNavigate={navigate}
+      onNavigate={(screen) => {
+        if (screen === 'answerer-home') answererCourseId = null;
+        navigate(screen);
+      }}
       onSwitchRole={handleSwitchRole}
       onLogout={handleLogout}
     />
@@ -221,7 +228,11 @@
         </div>
       {/if}
       {#if activeScreen === 'answerer-home' || authStore.session.role === 'answerer'}
-        <AnswererHomeScreen onStartAssessment={handleStartAssessment} />
+        <AnswererHomeScreen
+          selectedCourseId={answererCourseId}
+          onSelectCourse={(id) => (answererCourseId = id)}
+          onStartAssessment={handleStartAssessment}
+        />
       {:else if activeScreen === 'courses'}
         <CourseScreen onOpenAssessments={handleOpenAssessmentsForCourse} />
       {:else if activeScreen === 'assessments'}

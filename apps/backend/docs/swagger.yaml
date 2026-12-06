@@ -1,5 +1,27 @@
 basePath: /api
 definitions:
+  handler.BatchUploadRagItemError:
+    properties:
+      error:
+        type: string
+      file_name:
+        type: string
+    type: object
+  handler.BatchUploadRagResponse:
+    properties:
+      documents:
+        items:
+          $ref: '#/definitions/model.RagDocument'
+        type: array
+      failed:
+        items:
+          $ref: '#/definitions/handler.BatchUploadRagItemError'
+        type: array
+      succeeded:
+        type: integer
+      total:
+        type: integer
+    type: object
   handler.CreateAssessmentRequest:
     properties:
       course_id:
@@ -68,6 +90,34 @@ definitions:
     required:
     - text
     - type
+    type: object
+  handler.CreateRagDocumentRequest:
+    properties:
+      content:
+        example: Matriks adalah susunan bilangan...
+        type: string
+      course_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      file_name:
+        example: modul-1.md
+        type: string
+      metadata:
+        additionalProperties: {}
+        type: object
+      mime_type:
+        example: text/markdown
+        type: string
+      source_type:
+        allOf:
+        - $ref: '#/definitions/model.RagSourceType'
+        example: markdown
+      title:
+        example: 'Modul 1: Aljabar Linear'
+        type: string
+    required:
+    - content
+    - title
     type: object
   handler.CreateSectionRequest:
     properties:
@@ -147,6 +197,35 @@ definitions:
         type: string
     required:
     - question_id
+    type: object
+  handler.SearchRagRequest:
+    properties:
+      course_id:
+        type: string
+      document_ids:
+        items:
+          type: string
+        type: array
+      min_similarity:
+        example: 0.3
+        type: number
+      query:
+        example: Apa itu matriks identitas?
+        type: string
+      top_k:
+        example: 5
+        type: integer
+    required:
+    - query
+    type: object
+  handler.SearchRagResponse:
+    properties:
+      count:
+        type: integer
+      results:
+        items:
+          $ref: '#/definitions/model.RagSearchResult'
+        type: array
     type: object
   handler.UpdateAssessmentRequest:
     properties:
@@ -487,6 +566,84 @@ definitions:
       type:
         type: string
     type: object
+  model.RagDocument:
+    properties:
+      chunk_count:
+        type: integer
+      content_hash:
+        type: string
+      course_id:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      embedding_dim:
+        type: integer
+      embedding_model:
+        type: string
+      error_message:
+        type: string
+      file_name:
+        type: string
+      id:
+        type: string
+      metadata:
+        additionalProperties: {}
+        type: object
+      mime_type:
+        type: string
+      source_type:
+        $ref: '#/definitions/model.RagSourceType'
+      status:
+        $ref: '#/definitions/model.RagDocumentStatus'
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.RagDocumentStatus:
+    enum:
+    - pending
+    - processing
+    - ready
+    - failed
+    type: string
+    x-enum-varnames:
+    - RagStatusPending
+    - RagStatusProcessing
+    - RagStatusReady
+    - RagStatusFailed
+  model.RagSearchResult:
+    properties:
+      chunk_id:
+        type: string
+      chunk_index:
+        type: integer
+      content:
+        type: string
+      course_id:
+        type: string
+      document_id:
+        type: string
+      document_title:
+        type: string
+      metadata:
+        additionalProperties: {}
+        type: object
+      similarity:
+        type: number
+    type: object
+  model.RagSourceType:
+    enum:
+    - text
+    - markdown
+    - pdf
+    type: string
+    x-enum-varnames:
+    - RagSourceText
+    - RagSourceMarkdown
+    - RagSourcePDF
   model.Section:
     properties:
       assessment_id:
@@ -1329,6 +1486,246 @@ paths:
       summary: Create choice
       tags:
       - choices
+  /rag/documents:
+    get:
+      parameters:
+      - description: Filter by course ID
+        in: query
+        name: course_id
+        type: string
+      - description: Filter by status (pending, processing, ready, failed)
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.RagDocument'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List RAG documents
+      tags:
+      - rag
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Document files (.txt, .md, .markdown, .pdf); supports multiple
+          files
+        in: formData
+        name: files
+        required: true
+        type: file
+      - description: Optional course ID
+        in: formData
+        name: course_id
+        type: string
+      - description: Optional JSON metadata object
+        in: formData
+        name: metadata
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.BatchUploadRagResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Upload and index one or more RAG documents
+      tags:
+      - rag
+  /rag/documents/{id}:
+    delete:
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Delete RAG document
+      tags:
+      - rag
+    get:
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.RagDocument'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get RAG document
+      tags:
+      - rag
+  /rag/documents/{id}/reindex:
+    post:
+      parameters:
+      - description: Document ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.RagDocument'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Reindex RAG document
+      tags:
+      - rag
+  /rag/documents/text:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Data dokumen RAG
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateRagDocumentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.RagDocument'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Create and index RAG document from JSON text
+      tags:
+      - rag
+  /rag/search:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Query pencarian
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.SearchRagRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.SearchRagResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Semantic search RAG documents
+      tags:
+      - rag
   /sections/{id}:
     delete:
       responses:

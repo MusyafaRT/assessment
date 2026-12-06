@@ -21,7 +21,7 @@ func mapPgErr(err error) error {
 	switch pgErr.Code {
 	case "23505", "23503": // unique_violation, foreign_key_violation
 		return ErrConflict
-	case "23514": // check_violation
+	case "23514", "22P02": // check_violation, invalid_text_representation (mis. UUID invalid)
 		return ErrInvalid
 	}
 	return err

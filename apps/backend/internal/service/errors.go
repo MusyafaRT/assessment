@@ -6,6 +6,7 @@ import "errors"
 var (
 	ErrConflict     = errors.New("conflict")
 	ErrForbidden    = errors.New("forbidden")
-	ErrValidation   = errors.New("validation error")
-	ErrInvalidState = errors.New("invalid state")
+	ErrValidation         = errors.New("validation error")
+	ErrInvalidState       = errors.New("invalid state")
+	ErrServiceUnavailable = errors.New("service unavailable")
 )

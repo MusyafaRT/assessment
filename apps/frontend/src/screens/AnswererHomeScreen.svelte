@@ -1,7 +1,10 @@
 <script lang="ts">
   import {
+    ArrowLeft,
     ArrowRight,
+    BookOpen,
     CheckCircle2,
+    ClipboardList,
     Clock,
     ListChecks,
     Play,
@@ -17,27 +20,92 @@
     courseStore,
     questionStore,
   } from '../stores';
-  import { formatNumber } from '../types';
+  import { formatNumber, type AssessmentItem } from '../types';
 
   interface Props {
+    selectedCourseId: string | null;
+    onSelectCourse: (courseId: string | null) => void;
     onStartAssessment: (assessmentId: string) => void;
   }
 
-  let { onStartAssessment }: Props = $props();
+  let { selectedCourseId, onSelectCourse, onStartAssessment }: Props = $props();
 
-  let selectedCourseId = $state<string>('all');
+  const STANDALONE_COURSE_ID = '__standalone__';
+
+  interface CourseGroup {
+    id: string;
+    code: string;
+    name: string;
+    description: string;
+    assessments: AssessmentItem[];
+    total: number;
+    completed: number;
+    inProgress: number;
+  }
 
   const publishedAssessments = $derived(assessmentStore.getPublishedAssessments());
 
-  const coursesWithPublished = $derived.by(() => {
-    const ids = new Set(publishedAssessments.map((a) => a.courseId));
-    return courseStore.courses.filter((c) => ids.has(c.id));
+  function buildGroup(
+    id: string,
+    code: string,
+    name: string,
+    description: string,
+    assessments: AssessmentItem[]
+  ): CourseGroup {
+    let completed = 0;
+    let inProgress = 0;
+    for (const a of assessments) {
+      const st = attemptStore.getAttempt(a.id)?.status;
+      if (st === 'submitted') completed += 1;
+      else if (st === 'in_progress') inProgress += 1;
+    }
+    return {
+      id,
+      code,
+      name,
+      description,
+      assessments,
+      total: assessments.length,
+      completed,
+      inProgress,
+    };
+  }
+
+  const courseGroups = $derived.by(() => {
+    const groups: CourseGroup[] = [];
+    const knownCourseIds = new Set(courseStore.courses.map((c) => c.id));
+
+    for (const course of courseStore.courses) {
+      const list = publishedAssessments.filter((a) => a.courseId === course.id);
+      if (list.length > 0) {
+        groups.push(
+          buildGroup(course.id, course.code, course.name, course.description, list)
+        );
+      }
+    }
+
+    const standalone = publishedAssessments.filter(
+      (a) => !a.courseId || !knownCourseIds.has(a.courseId)
+    );
+    if (standalone.length > 0) {
+      groups.push(
+        buildGroup(
+          STANDALONE_COURSE_ID,
+          'GEN',
+          'General assessments',
+          'Standalone assessments not assigned to a specific course.',
+          standalone
+        )
+      );
+    }
+
+    return groups;
   });
 
-  const filteredAssessments = $derived(
-    selectedCourseId === 'all'
-      ? publishedAssessments
-      : publishedAssessments.filter((a) => a.courseId === selectedCourseId)
+  const activeGroup = $derived(
+    selectedCourseId
+      ? (courseGroups.find((g) => g.id === selectedCourseId) ?? null)
+      : null
   );
 
   async function handleRetake(assessmentId: string) {
@@ -47,72 +115,138 @@
 </script>
 
 <section aria-labelledby="h-ah">
-  <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-    <div>
-      <h1 id="h-ah">Available assessments</h1>
+  {#if !activeGroup}
+    <div class="mb-6">
+      <h1 id="h-ah">Courses</h1>
       <p class="mt-1 text-sm text-muted-foreground">
-        Choose a published assessment to begin, continue, or review your result.
+        Choose a course to view its published assessments.
       </p>
     </div>
 
-    {#if coursesWithPublished.length > 1}
-      <div
-        class="flex flex-wrap items-center gap-1.5"
-        role="group"
-        aria-label="Filter by course"
-      >
-        <button
-          type="button"
-          onclick={() => (selectedCourseId = 'all')}
-          class="nav-tab min-h-9 cursor-pointer {selectedCourseId === 'all'
-            ? 'nav-tab-active'
-            : ''}"
-        >
-          All
-        </button>
-        {#each coursesWithPublished as course (course.id)}
-          <button
-            type="button"
-            onclick={() => (selectedCourseId = course.id)}
-            class="nav-tab min-h-9 cursor-pointer {selectedCourseId === course.id
-              ? 'nav-tab-active'
-              : ''}"
-          >
-            {course.code}
-          </button>
+    {#if courseGroups.length === 0}
+      <div class="empty-state">
+        <p class="mx-auto max-w-md text-sm text-muted-foreground">
+          No published assessments are available right now. Switch to Assessment Maker to publish one.
+        </p>
+      </div>
+    {:else}
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {#each courseGroups as group (group.id)}
+          <Card class="flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="badge font-mono text-xs">{group.code}</span>
+
+                {#if group.completed === group.total}
+                  <Badge variant="success">
+                    <CheckCircle2 class="size-3.5" />
+                    <span>Completed</span>
+                  </Badge>
+                {:else if group.inProgress > 0}
+                  <Badge variant="active">
+                    <Clock class="size-3.5" />
+                    <span class="tabular-nums">
+                      {formatNumber(group.inProgress)} in progress
+                    </span>
+                  </Badge>
+                {:else if group.completed > 0}
+                  <Badge variant="secondary">
+                    <CheckCircle2 class="size-3.5" />
+                    <span class="tabular-nums">
+                      {formatNumber(group.completed)}/{formatNumber(group.total)} completed
+                    </span>
+                  </Badge>
+                {:else}
+                  <Badge variant="secondary">
+                    <BookOpen class="size-3.5" />
+                    <span>Not started</span>
+                  </Badge>
+                {/if}
+              </div>
+
+              <div>
+                <h2 class="text-base font-semibold text-foreground">
+                  {group.name}
+                </h2>
+                {#if group.description}
+                  <p class="mt-1 max-w-[65ch] text-sm text-muted-foreground">
+                    {group.description}
+                  </p>
+                {/if}
+              </div>
+
+              <div class="flex flex-wrap items-center gap-4 text-xs text-muted-foreground tabular-nums">
+                <span class="inline-flex items-center gap-1.5">
+                  <ClipboardList class="size-3.5" />
+                  {formatNumber(group.total)}
+                  {group.total === 1 ? 'assessment' : 'assessments'}
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <CheckCircle2 class="size-3.5" />
+                  {formatNumber(group.completed)}/{formatNumber(group.total)} completed
+                </span>
+              </div>
+            </div>
+
+            <div class="flex justify-end border-t border-divider pt-3">
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                onclick={() => onSelectCourse(group.id)}
+              >
+                View assessments
+                <ArrowRight class="size-3.5" />
+              </Button>
+            </div>
+          </Card>
         {/each}
       </div>
     {/if}
-  </div>
-
-  {#if filteredAssessments.length === 0}
-    <div class="empty-state">
-      <p class="mx-auto max-w-md text-sm text-muted-foreground">
-        No published assessments are available right now. Switch to Assessment Maker to publish one.
-      </p>
-    </div>
   {:else}
+    <div class="mb-4">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onclick={() => onSelectCourse(null)}
+      >
+        <ArrowLeft class="size-4" />
+        Back to courses
+      </Button>
+    </div>
+
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <span class="badge font-mono text-xs">{activeGroup.code}</span>
+        <h1 id="h-ah" class="mt-2">{activeGroup.name}</h1>
+        {#if activeGroup.description}
+          <p class="mt-1 max-w-[65ch] text-sm text-muted-foreground">
+            {activeGroup.description}
+          </p>
+        {/if}
+      </div>
+
+      <span class="text-xs text-muted-foreground tabular-nums">
+        {formatNumber(activeGroup.completed)} of {formatNumber(activeGroup.total)} completed
+      </span>
+    </div>
+
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-      {#each filteredAssessments as item (item.id)}
-        {@const course = courseStore.getCourse(item.courseId)}
+      {#each activeGroup.assessments as item (item.id)}
         {@const questionCount = questionStore.getQuestionsByAssessment(item.id).length}
         {@const attempt = attemptStore.getAttempt(item.id)}
         {@const isSubmitted = attempt?.status === 'submitted'}
         {@const isInProgress = attempt?.status === 'in_progress'}
         {@const passed =
-          isSubmitted && (attempt?.scorePercent ?? 0) >= item.passingScore}
+          isSubmitted &&
+          (attempt?.passed ??
+            (attempt?.scorePercent ?? 0) >= item.passingScore)}
 
         <Card class="flex flex-col justify-between gap-4">
           <div class="flex flex-col gap-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                {#if course}
-                  <span class="badge font-mono text-xs">{course.code}</span>
-                  <span class="text-xs text-muted-foreground">
-                    {course.name}
-                  </span>
-                {/if}
-              </div>
+              <span class="badge font-mono text-xs">{activeGroup.code}</span>
 
               {#if isSubmitted}
                 <Badge variant={passed ? 'success' : 'warning'}>
@@ -151,10 +285,12 @@
                 <Clock class="size-3.5" />
                 {formatNumber(item.durationMinutes)} min
               </span>
-              <span class="inline-flex items-center gap-1.5">
-                <ListChecks class="size-3.5" />
-                {formatNumber(questionCount)} questions
-              </span>
+              {#if questionCount > 0}
+                <span class="inline-flex items-center gap-1.5">
+                  <ListChecks class="size-3.5" />
+                  {formatNumber(questionCount)} questions
+                </span>
+              {/if}
               <span class="inline-flex items-center gap-1.5">
                 <Target class="size-3.5" />
                 Pass {formatNumber(item.passingScore)}%

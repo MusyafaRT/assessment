@@ -11,6 +11,7 @@ import (
 	"assessment/backend/internal/crypto"
 	"assessment/backend/internal/handler"
 	"assessment/backend/internal/middleware"
+	"assessment/backend/internal/rag"
 	"assessment/backend/internal/repository"
 	"assessment/backend/internal/service"
 )
@@ -35,6 +36,14 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 	questionRepo := repository.NewQuestionRepository(pool, cipher)
 	choiceRepo := repository.NewChoiceRepository(pool)
 	attemptRepo := repository.NewAttemptRepository(pool, cipher)
+	ragRepo := repository.NewRagRepository(pool)
+
+	// ===== RAG Core =====
+	chunker, err := rag.NewChunker(cfg.RagChunkSize, cfg.RagChunkOverlap)
+	if err != nil {
+		panic(err)
+	}
+	embedder := rag.NewJinaEmbedder(cfg.JinaAPIKey, cfg.JinaBaseURL, cfg.JinaModel, cfg.JinaDimensions, nil)
 
 	// ===== Service =====
 	userService := service.NewUserService(userRepo)
@@ -44,6 +53,7 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 	questionService := service.NewQuestionService(questionRepo, sectionRepo, assessmentRepo)
 	choiceService := service.NewChoiceService(choiceRepo, assessmentRepo)
 	attemptService := service.NewAttemptService(attemptRepo, assessmentRepo)
+	ragService := service.NewRagService(ragRepo, embedder, chunker)
 
 	// ===== Handler =====
 	userHandler := handler.NewUserHandler(userService, cfg)
@@ -53,6 +63,7 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 	questionHandler := handler.NewQuestionHandler(questionService)
 	choiceHandler := handler.NewChoiceHandler(choiceService)
 	attemptHandler := handler.NewAttemptHandler(attemptService)
+	ragHandler := handler.NewRagHandler(ragService)
 
 	auth := middleware.Auth([]byte(cfg.JWTSecret))
 	// Penulisan soal/ujian hanya untuk instructor/admin (users.role).
@@ -153,6 +164,21 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 		{
 			grading.GET("/:id/full", attemptHandler.GetFull)
 			grading.POST("/:id/answers/:answerId/grade", attemptHandler.Grade)
+		}
+
+		// ===== RAG Documents & Semantic Search =====
+		ragRead := api.Group("/rag", auth)
+		{
+			ragRead.GET("/documents", ragHandler.List)
+			ragRead.GET("/documents/:id", ragHandler.Get)
+			ragRead.POST("/search", ragHandler.Search)
+		}
+		ragWrite := api.Group("/rag", auth, instructorOnly)
+		{
+			ragWrite.POST("/documents", ragHandler.Upload)
+			ragWrite.POST("/documents/text", ragHandler.CreateText)
+			ragWrite.POST("/documents/:id/reindex", ragHandler.Reindex)
+			ragWrite.DELETE("/documents/:id", ragHandler.Delete)
 		}
 	}
 
