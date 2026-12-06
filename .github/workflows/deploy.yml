@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: production-monorepo
+  group: development-monorepo
   cancel-in-progress: true
 
 jobs:
@@ -50,7 +50,7 @@ jobs:
     needs: [test-backend, test-frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: production
+    environment: development
     env:
       DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
       DEPLOY_SHA: ${{ github.sha }}
@@ -63,7 +63,7 @@ jobs:
       - name: Deploy backend and frontend
         run: |
           set -euo pipefail
-          : "${DEPLOY_HOST:?DEPLOY_HOST production environment variable is required}"
+          : "${DEPLOY_HOST:?DEPLOY_HOST development environment variable is required}"
           [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || {
             echo "DEPLOY_HOST must be a valid MagicDNS hostname or IPv4 address" >&2
             exit 1
