@@ -1,0 +1,10 @@
+#!/bin/sh
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
+
+if echo "$STAGED_FILES" | grep -q '^apps/frontend/'; then
+  yarn --cwd apps/frontend lint
+fi
+
+if echo "$STAGED_FILES" | grep -q '^apps/backend/'; then
+  (cd apps/backend && go vet ./...)
+fi

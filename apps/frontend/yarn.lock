@@ -1306,6 +1306,7 @@ __metadata:
     eslint: "npm:^10.13.0"
     eslint-plugin-svelte: "npm:^3.24.1"
     globals: "npm:^17.13.0"
+    husky: "npm:^9.1.7"
     lucide-svelte: "npm:^1.0.1"
     svelte: "npm:^5.60.2"
     svelte-check: "npm:^4.7.9"
@@ -1394,6 +1395,15 @@ __metadata:
   version: 2.2.0
   resolution: "hookified@npm:2.2.0"
   checksum: 10c0/7017d2b66945490293a5aba239e7b39f39071dd940fa019348c7ffea92b91b8c267853c4c51680ed0f3687b33352582fa4d2cff6dd4c5a1c5c44b037276f07aa
+  languageName: node
+  linkType: hard
+
+"husky@npm:^9.1.7":
+  version: 9.1.7
+  resolution: "husky@npm:9.1.7"
+  bin:
+    husky: bin.js
+  checksum: 10c0/35bb110a71086c48906aa7cd3ed4913fb913823715359d65e32e0b964cb1e255593b0ae8014a5005c66a68e6fa66c38dcfa8056dbbdfb8b0187c0ffe7ee3a58f
   languageName: node
   linkType: hard
 

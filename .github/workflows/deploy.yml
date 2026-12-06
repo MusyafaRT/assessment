@@ -75,7 +75,7 @@ jobs:
           tailscale ssh "vorlve@$DEPLOY_HOST" bash -se -- "$DEPLOY_SHA" <<'REMOTE'
           set -euo pipefail
           DEPLOY_SHA=$1
-          cd "$HOME/assessment"
+          cd "$HOME/Project/assessment"
 
           if [[ -n $(git status --porcelain --untracked-files=all) ]]; then
             echo "Monorepo checkout has local changes; refusing to deploy" >&2
