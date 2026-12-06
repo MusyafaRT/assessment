@@ -1,0 +1,433 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Expense Tracker design tokens — source of truth.
+ * See docs/DESIGN_SYSTEM.MD for rationale and contrast values.
+ * Raw palette steps live only in this file; components use semantic roles.
+ */
+
+/* Static palette ramps. Referenced by the role vars below. */
+@theme {
+  /* Brand (teal) */
+  --color-brand-50: #f2f9f8;
+  --color-brand-100: #cde8e5;
+  --color-brand-200: #a9d6d2;
+  --color-brand-300: #7ab2b2;
+  --color-brand-500: #4d869c;
+  --color-brand-600: #2f6b7f;
+  --color-brand-700: #245667;
+  --color-brand-800: #1b4250;
+
+  /* Neutral (teal-tinted slate) */
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #f5f9fa;
+  --color-neutral-100: #e6eef0;
+  --color-neutral-200: #cfdde1;
+  --color-neutral-500: #64767d;
+  --color-neutral-600: #52646b;
+  --color-neutral-900: #15262d;
+
+  /* Radius: 6px chips/inputs, 12px cards (DESIGN_SYSTEM.MD §7) */
+  --radius-chip: 6px;
+  --radius-card: 12px;
+
+  /* Breakpoints per DESIGN_SYSTEM.MD §8A.1 */
+  --breakpoint-xs: 360px;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+
+  /* Typography scale in rem per DESIGN_SYSTEM.MD §5 & §8A.3 */
+  --text-display: 2rem;
+  --text-display--line-height: 2.5rem;
+  --text-display-sm: 1.75rem;
+  --text-display-sm--line-height: 2.25rem;
+  --text-display-xs: 1.5rem;
+  --text-display-xs--line-height: 2rem;
+
+  /* Fonts: Geist for UI, JetBrains Mono only for code/identifiers */
+  --font-sans: "Geist", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+/* Semantic roles (light). Components use these via the utilities below. */
+:root {
+  color-scheme: light;
+
+  --background: var(--color-neutral-50);
+  --surface: var(--color-neutral-0);
+  --foreground: var(--color-neutral-900);
+  --muted: var(--color-neutral-100);
+  --muted-foreground: var(--color-neutral-600);
+  --border: var(--color-neutral-200);
+  --divider: var(--color-neutral-100);
+  --input: var(--color-neutral-200);
+
+  --primary: var(--color-brand-600);
+  --primary-hover: var(--color-brand-700);
+  --primary-foreground: #ffffff;
+  --secondary: var(--color-brand-50);
+  --secondary-foreground: var(--color-brand-800);
+  --accent: var(--color-brand-100);
+  --accent-foreground: var(--color-brand-800);
+  --link: var(--color-brand-700);
+  --info: var(--color-brand-500);
+  --ring: var(--color-brand-500);
+
+  --destructive: #b83a33;
+  --destructive-foreground: #ffffff;
+  --expense: #b83a33;
+  --expense-muted: #fde9e7;
+  --expense-foreground: #ffffff;
+  --income: #23704f;
+  --income-muted: #e2f3ea;
+  --income-foreground: #ffffff;
+  --success: var(--income);
+  --success-muted: var(--income-muted);
+  --success-foreground: var(--income-foreground);
+  --warning: #94590f;
+  --warning-muted: #fbf0dc;
+  --warning-foreground: #ffffff;
+
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+
+  /* Categorical chart order per DESIGN_SYSTEM.MD §4: brand-500, brand-800, brand-300, neutral-500 */
+  --chart-1: var(--color-brand-500);
+  --chart-2: var(--color-brand-800);
+  --chart-3: var(--color-brand-300);
+  --chart-4: var(--color-neutral-500);
+  --chart-5: var(--color-neutral-600);
+
+  --sidebar: var(--color-neutral-50);
+  --sidebar-foreground: var(--color-neutral-900);
+  --sidebar-primary: var(--color-brand-600);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--color-brand-100);
+  --sidebar-accent-foreground: var(--color-brand-800);
+  --sidebar-border: var(--color-neutral-200);
+  --sidebar-ring: var(--color-brand-500);
+
+  --radius: 12px;
+  --fab-size: 56px;
+}
+
+/* Dark theme: re-tuned values, not inverted light values. */
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #0f1b20;
+  --surface: #172830;
+  --foreground: #e6f0f2;
+  --muted: #213740;
+  --muted-foreground: #9fb3ba;
+  --border: #2a3f47;
+  --divider: #213740;
+  --input: #2a3f47;
+
+  --primary: #7fc0bb;
+  --primary-hover: #9fd3cf;
+  --primary-foreground: #0f1b20;
+  --secondary: #1f3b44;
+  --secondary-foreground: #cde8e5;
+  --accent: #1f3b44;
+  --accent-foreground: #cde8e5;
+  --link: #9fd3cf;
+  --info: #7fc0bb;
+  --ring: #7fc0bb;
+
+  --destructive: #ff8a80;
+  --destructive-foreground: #0f1b20;
+  --expense: #ff8a80;
+  --expense-muted: #3a2220;
+  --expense-foreground: #0f1b20;
+  --income: #6fcf9f;
+  --income-muted: #1d3a2b;
+  --income-foreground: #0f1b20;
+  --success: var(--income);
+  --success-muted: var(--income-muted);
+  --success-foreground: var(--income-foreground);
+  --warning: #f2c879;
+  --warning-muted: #3a2f17;
+  --warning-foreground: #0f1b20;
+
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+
+  --chart-1: #7fc0bb;
+  --chart-2: #4d869c;
+  --chart-3: #cde8e5;
+  --chart-4: #9fb3ba;
+  --chart-5: #64868f;
+
+  --sidebar: #172830;
+  --sidebar-foreground: #e6f0f2;
+  --sidebar-primary: #7fc0bb;
+  --sidebar-primary-foreground: #0f1b20;
+  --sidebar-accent: #1f3b44;
+  --sidebar-accent-foreground: #cde8e5;
+  --sidebar-border: #2a3f47;
+  --sidebar-ring: #7fc0bb;
+}
+
+/* Role → utility mapping. `inline` so utilities follow the .dark overrides. */
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-divider: var(--divider);
+  --color-input: var(--input);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-link: var(--link);
+  --color-info: var(--info);
+  --color-ring: var(--ring);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-expense: var(--expense);
+  --color-expense-muted: var(--expense-muted);
+  --color-expense-foreground: var(--expense-foreground);
+  --color-income: var(--income);
+  --color-income-muted: var(--income-muted);
+  --color-income-foreground: var(--income-foreground);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
+  --color-warning-foreground: var(--warning-foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.6667);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.3333);
+  --radius-2xl: calc(var(--radius) * 1.6667);
+  --radius-3xl: calc(var(--radius) * 2);
+  --radius-4xl: calc(var(--radius) * 2.3333);
+}
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1 {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  h2 {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+  }
+
+  h3 {
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+    font-weight: 600;
+  }
+
+  /* Focus ring: 2px brand-500 with 2px offset (DESIGN_SYSTEM.MD §10) */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Money: tabular numerals so amounts align in columns. Non-optional. */
+.money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Page horizontal padding + safe-area insets per DESIGN_SYSTEM.MD §8A.1 & §8A.2 */
+.page-shell {
+  width: 100%;
+  max-width: 100%;
+  padding-left: calc(16px + env(safe-area-inset-left, 0px));
+  padding-right: calc(16px + env(safe-area-inset-right, 0px));
+}
+
+@media (min-width: 640px) {
+  .page-shell {
+    padding-left: calc(24px + env(safe-area-inset-left, 0px));
+    padding-right: calc(24px + env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (min-width: 1024px) {
+  .page-shell {
+    padding-left: calc(32px + env(safe-area-inset-left, 0px));
+    padding-right: calc(32px + env(safe-area-inset-right, 0px));
+  }
+}
+
+.app-container {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+}
+
+/* Scroll container bottom padding when floating add button is present (§8A.5) */
+.fab-safe-bottom {
+  padding-bottom: calc(var(--fab-size) + 32px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .fab-safe-bottom {
+    padding-bottom: 24px;
+  }
+}
+
+/* Floating add button positioning per DESIGN_SYSTEM.MD §8A.5 */
+.fab-position {
+  width: var(--fab-size);
+  height: var(--fab-size);
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-border
+           bg-surface px-5 text-sm font-medium text-foreground cursor-pointer
+           transition-colors duration-150 ease-out
+           hover:bg-muted active:bg-accent
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-sm {
+    @apply min-h-8 px-3.5 text-xs;
+  }
+  .btn-primary {
+    @apply border-transparent bg-primary text-primary-foreground hover:bg-primary-hover;
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground;
+  }
+  .btn-danger {
+    @apply border-destructive/40 bg-surface text-destructive hover:bg-expense-muted;
+  }
+
+  .field {
+    @apply min-h-11 w-full rounded-[var(--radius-chip)] border border-input bg-surface px-3 py-2 text-base text-foreground
+           placeholder:text-muted-foreground transition-colors duration-150 ease-out
+           hover:border-primary focus:outline-none focus:ring-2 focus:ring-ring
+           aria-[invalid=true]:border-destructive;
+  }
+  .field-label {
+    @apply mb-1 block text-sm font-medium text-foreground;
+  }
+  .field-error {
+    @apply mt-1 text-xs text-destructive;
+  }
+  .field-help {
+    @apply mt-1 text-xs text-muted-foreground;
+  }
+
+  .card {
+    @apply rounded-[var(--radius-card)] border border-border bg-card p-6 text-card-foreground;
+  }
+  .table-shell {
+    @apply overflow-x-auto rounded-[var(--radius-card)] border border-border bg-surface;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full bg-muted px-3 py-0.5 text-xs font-medium text-foreground;
+  }
+  .badge-brand {
+    @apply bg-accent text-accent-foreground;
+  }
+  .badge-danger {
+    @apply bg-expense-muted text-destructive;
+  }
+  .badge-ok {
+    @apply bg-income-muted text-income;
+  }
+
+  .nav-tab {
+    @apply rounded-full border border-transparent px-3 py-1.5 text-sm font-medium text-muted-foreground
+           transition-colors duration-150 ease-out hover:bg-muted hover:text-foreground;
+  }
+  .nav-tab-active {
+    @apply border-border bg-accent text-accent-foreground;
+  }
+
+  .option-row {
+    @apply flex min-h-12 w-full items-center gap-3 rounded-[var(--radius-chip)] border border-border bg-surface px-4 py-3
+           text-left text-sm text-foreground cursor-pointer transition-colors duration-150 ease-out
+           hover:bg-muted;
+  }
+  .option-row-selected {
+    @apply border-primary bg-accent text-accent-foreground;
+  }
+
+  .q-pill {
+    @apply inline-flex size-11 items-center justify-center rounded-[var(--radius-chip)] border border-border bg-surface
+           text-xs font-medium text-foreground tabular-nums cursor-pointer transition-colors duration-150 ease-out
+           hover:bg-muted;
+  }
+  .q-pill-current {
+    @apply border-primary bg-primary text-primary-foreground;
+  }
+  .q-pill-answered {
+    @apply border-border bg-accent text-accent-foreground;
+  }
+  .q-pill-unanswered {
+    @apply border-border bg-surface text-muted-foreground;
+  }
+
+  .empty-state {
+    @apply rounded-[var(--radius-card)] border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground;
+  }
+}
+

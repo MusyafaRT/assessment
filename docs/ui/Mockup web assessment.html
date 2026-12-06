@@ -1,0 +1,239 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Asesmen: mockup</title><meta name="description" content="Mockup web assessment: lembar kerja, course, assessment dan section, choices dan kunci.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500&family=Onest:wght@400;500&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Ultraviolet (deal 3/3, seed assessment-admin-web-app-68df·b4b01f43·2026-12-04·r0)
+ * nav: top bar with four tabs · signature: the key-marked choice list · states: full, empty, loading, error, delete-confirm · ultraviolet: lavender
+ * axes: light/geometric-sans/cool · posture: committed · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E3 S3 R4 V4 · weakest: E, empty and error states drawn once on the course screen only */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(95% 0.02 300); --color-paper-2: oklch(92% 0.03 300); --color-paper-3: oklch(89% 0.035 300);
+  --color-ink: oklch(18% 0.02 300); --color-ink-2: oklch(28% 0.03 300); --color-muted: oklch(46% 0.05 300);
+  --color-rule: oklch(84% 0.04 300); --color-rule-2: oklch(70% 0.08 295);
+  --color-accent: oklch(50% 0.25 290); --color-accent-deep: oklch(43% 0.22 290); --color-accent-soft: oklch(86% 0.08 295);
+  --color-accent-ink: oklch(97% 0.01 300); --color-focus: oklch(50% 0.25 290);
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif; --font-body: "Onest", ui-sans-serif, sans-serif;
+  --font-outlier: "JetBrains Mono", ui-monospace, monospace;
+  --radius-card: 16px; --radius-pill: 999px; --rule-hair: 1px;
+  --shadow-card: 0 1px 2px oklch(18% 0.02 300 / 0.06);
+  --tracking-display: -0.03em; --display-weight: 500;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: var(--space-3xl); }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
+::selection { background: color-mix(in oklab, var(--color-accent) 25%, transparent); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight, 700); font-synthesis: none; letter-spacing: var(--tracking-display); line-height: 1.05; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h1 { max-width: 20ch; font-size: var(--text-display); } h2 { max-width: 30ch; font-size: var(--text-section); } h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.2; }
+.lead { font-size: var(--text-lead); line-height: 1.45; max-width: 52ch; }
+p { margin: 0; text-wrap: pretty; }
+p:not([class]) { max-width: 65ch; }
+img, video { max-width: 100%; height: auto; display: block; }
+svg { display: block; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; }
+.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); box-sizing: border-box; }
+.num, .figure, td.num { font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-slot] { position: relative; overflow: hidden; background: linear-gradient(160deg, var(--color-paper-2, var(--color-paper)), var(--color-paper-3, var(--color-paper))); }
+[data-slot] > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+[data-slot]:has(> img) > :not(img):not([data-keep]) { display: none !important; }
+@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }
+@media (prefers-reduced-motion: reduce) { *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+/* photographs: tint accent con=10 */
+[data-slot]:has(> img) { isolation: isolate; background: color-mix(in oklab, var(--color-accent), white 82%); outline: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent); outline-offset: -1px; }
+[data-slot] > img { z-index: 0; filter: grayscale(1) contrast(1.1); mix-blend-mode: multiply; }
+[data-slot]:has(> img)::before { content: ""; position: absolute; inset: 0; z-index: 1; background: color-mix(in oklab, var(--color-accent), black 55%); mix-blend-mode: lighten; pointer-events: none; }
+
+.top{position:sticky;top:0;z-index:var(--z-base);background:var(--color-paper);border-bottom:1px solid var(--color-rule);padding-top:env(safe-area-inset-top,0px)}
+.top .container{display:flex;align-items:center;gap:var(--space-lg);height:56px;overflow-x:auto}
+.brand{font-family:var(--font-display);font-weight:500;font-size:var(--text-lg);letter-spacing:var(--tracking-display);white-space:nowrap}
+nav{display:flex;gap:var(--space-2xs)}
+nav a{padding:0 var(--space-md);height:36px;display:inline-flex;align-items:center;border-radius:var(--radius-pill);text-decoration:none;font-size:var(--text-sm);color:var(--color-muted);white-space:nowrap;transition:background-color var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out)}
+nav a:hover{background:var(--color-paper-2);color:var(--color-ink)}
+nav a[aria-current=page]{background:var(--color-accent);color:var(--color-accent-ink)}
+main{padding-block:var(--space-lg) var(--space-2xl)}
+.screen{display:none}.screen:target,.screen.on{display:block}
+.bar{display:flex;align-items:end;justify-content:space-between;gap:var(--space-md);margin-bottom:var(--space-md);flex-wrap:wrap}
+.bar p{color:var(--color-muted);font-size:var(--text-sm)}
+.btn{height:40px;padding:0 var(--space-lg);border-radius:var(--radius-pill);border:1px solid var(--color-rule-2);background:transparent;color:var(--color-ink);font-size:var(--text-sm);cursor:pointer;transition:background-color var(--dur-micro) var(--ease-out),border-color var(--dur-micro) var(--ease-out)}
+.btn:hover{background:var(--color-paper-2)}.btn:active{background:var(--color-paper-3)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--color-accent);border-color:var(--color-accent);color:var(--color-accent-ink)}
+.btn.pri:hover{background:var(--color-accent-deep)}
+.btn.sm{height:32px;padding:0 var(--space-sm)}
+.btn.ghost{border-color:transparent;color:var(--color-muted)}
+.btn.danger{color:var(--color-error)}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:40px;padding:var(--space-xs) var(--space-sm);border:1px solid var(--color-rule-2);border-radius:10px;background:var(--color-paper);color:var(--color-ink)}
+textarea{min-height:88px;resize:vertical}
+input:hover,select:hover,textarea:hover{border-color:var(--color-accent)}
+label{display:block;font-size:var(--text-sm);color:var(--color-ink-2);margin-bottom:var(--space-2xs)}
+.field{margin-bottom:var(--space-md)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-md)}
+.panel{background:var(--color-paper-2);border:1px solid var(--color-rule);border-radius:var(--radius-card);padding:var(--space-lg);box-shadow:var(--shadow-card)}
+.split{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:var(--space-lg);align-items:start}
+.split.wide{grid-template-columns:minmax(0,1fr) minmax(0,380px)}
+@media(max-width:60rem){.split,.split.wide{grid-template-columns:minmax(0,1fr)}}
+.tw{overflow-x:auto;border:1px solid var(--color-rule);border-radius:var(--radius-card)}
+table{width:100%;border-collapse:collapse;font-size:var(--text-sm)}
+th{text-align:left;font-weight:500;color:var(--color-muted);padding:var(--space-sm) var(--space-md);border-bottom:1px solid var(--color-rule);white-space:nowrap}
+td{padding:var(--space-sm) var(--space-md);border-bottom:1px solid var(--color-rule);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--color-paper-2)}
+tr.sel{background:var(--color-accent-soft)}
+td.act{text-align:right;white-space:nowrap}
+.tag{display:inline-block;padding:var(--space-3xs) var(--space-sm);border-radius:var(--radius-pill);background:var(--color-paper-3);font-size:var(--text-xs)}
+.tag.ok{background:var(--color-accent-soft);color:var(--color-accent-deep)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-2xs)}
+.list button{width:100%;text-align:left;min-height:44px;padding:var(--space-xs) var(--space-md);border:1px solid transparent;border-radius:12px;background:transparent;color:inherit;cursor:pointer;display:flex;justify-content:space-between;gap:var(--space-sm);align-items:center;transition:background-color var(--dur-micro) var(--ease-out)}
+.list button:hover{background:var(--color-paper-2)}
+.list button[aria-pressed=true]{background:var(--color-accent-soft);border-color:var(--color-rule-2)}
+.list small{color:var(--color-muted);font-size:var(--text-xs)}
+.sec{display:grid;grid-template-columns:auto minmax(0,1fr) 90px 90px auto;gap:var(--space-sm);align-items:center;padding:var(--space-sm);border:1px solid var(--color-rule);border-radius:12px;background:var(--color-paper);margin-bottom:var(--space-xs)}
+.sec .n{width:28px;height:28px;border-radius:50%;background:var(--color-paper-3);display:grid;place-items:center;font-size:var(--text-xs)}
+@media(max-width:40rem){.sec{grid-template-columns:auto minmax(0,1fr)}.sec input[type=number]{grid-column:span 1}}
+.ws-head{display:flex;justify-content:space-between;align-items:center;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-md)}
+.timer{font-family:var(--font-outlier);font-size:var(--text-xl);font-variant-numeric:tabular-nums}
+.nav-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--space-xs)}
+.nav-grid button{height:44px;border-radius:12px;border:1px solid var(--color-rule-2);background:var(--color-paper);cursor:pointer;font-variant-numeric:tabular-nums;color:inherit}
+.nav-grid button:hover{background:var(--color-paper-3)}
+.nav-grid .done{background:var(--color-accent-soft)}
+.nav-grid .cur{background:var(--color-accent);color:var(--color-accent-ink);border-color:var(--color-accent)}
+.nav-grid .flag{outline:2px solid var(--color-ink);outline-offset:-4px}
+.q{font-size:var(--text-lg);line-height:1.5;margin:var(--space-md) 0 var(--space-lg);max-width:60ch}
+.opt{display:flex;gap:var(--space-md);align-items:center;width:100%;min-height:52px;padding:var(--space-sm) var(--space-md);margin-bottom:var(--space-xs);border:1px solid var(--color-rule-2);border-radius:12px;background:var(--color-paper);text-align:left;cursor:pointer;color:inherit;transition:background-color var(--dur-micro) var(--ease-out),border-color var(--dur-micro) var(--ease-out)}
+.opt:hover{background:var(--color-paper-3)}
+.opt[aria-pressed=true]{background:var(--color-accent-soft);border-color:var(--color-accent)}
+.opt b{width:28px;height:28px;border-radius:50%;border:1px solid var(--color-rule-2);display:grid;place-items:center;font-weight:500;font-size:var(--text-xs);flex:none}
+.opt[aria-pressed=true] b{background:var(--color-accent);color:var(--color-accent-ink);border-color:var(--color-accent)}
+.ch{display:grid;grid-template-columns:auto 28px minmax(0,1fr) auto;gap:var(--space-sm);align-items:center;margin-bottom:var(--space-xs);padding:var(--space-xs) var(--space-sm);border:1px solid var(--color-rule);border-radius:12px;background:var(--color-paper)}
+.ch.key{border-color:var(--color-accent);background:var(--color-accent-soft)}
+.ch input[type=radio]{width:20px;height:20px;accent-color:var(--color-accent)}
+.ch .l{font-weight:500;text-align:center}
+.ch input[type=text]{border-color:transparent;background:transparent}
+.ch input[type=text]:hover{border-color:var(--color-rule-2);background:var(--color-paper)}
+.empty{padding:var(--space-xl) var(--space-lg);text-align:center;color:var(--color-muted);border:1px dashed var(--color-rule-2);border-radius:var(--radius-card)}
+.empty p{margin:0 auto var(--space-md)}
+.err{color:var(--color-error);font-size:var(--text-sm);margin-top:var(--space-2xs)}
+.foot{display:flex;justify-content:space-between;gap:var(--space-sm);margin-top:var(--space-lg);flex-wrap:wrap}
+.hint{font-size:var(--text-sm);color:var(--color-muted)}
+.sk{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--color-paper-2),var(--color-paper-3),var(--color-paper-2));background-size:200% 100%;animation:sk 1.4s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.confirm{display:inline-flex;gap:var(--space-2xs);align-items:center;font-size:var(--text-sm)}
+
+</style></head><body>
+<header class="top"><div class="container"><span class="brand">asesmen</span>
+<nav aria-label="Menu utama"><a href="#lembar-kerja">Lembar kerja</a><a href="#course">Course</a><a href="#assessment">Assessment dan section</a><a href="#choices">Choices dan kunci</a></nav></div></header>
+<main class="container">
+
+<section class="screen" id="lembar-kerja" aria-labelledby="h-lk">
+<div class="ws-head"><div><h1 id="h-lk">Pengantar Basis Data: Ujian Tengah</h1><p class="hint">Section 2 dari 3, Normalisasi</p></div><div class="timer" role="timer" aria-label="Sisa waktu">42:15</div></div>
+<div class="split">
+<aside class="panel" aria-label="Navigasi soal"><h2>Soal</h2><p class="hint" style="margin:var(--space-2xs) 0 var(--space-md)">12 dari 20 terjawab</p>
+<div class="nav-grid" id="ng"></div>
+<p class="hint" style="margin-top:var(--space-md)">Terjawab berwarna ungu muda, bertanda ragu ber-garis tebal.</p>
+<button class="btn pri" style="width:100%;margin-top:var(--space-md)">Kumpulkan jawaban</button></aside>
+<div class="panel"><div style="display:flex;justify-content:space-between;gap:var(--space-sm)"><span class="tag">Soal 7, bobot 5</span><button class="btn sm ghost" id="flag" aria-pressed="false">Tandai ragu</button></div>
+<p class="q">Relasi R(A,B,C) dengan dependensi fungsional A menentukan B dan B menentukan C. Pada bentuk normal manakah R pertama kali dilanggar?</p>
+<div id="opts"><button class="opt" aria-pressed="false"><b>A</b>1NF</button><button class="opt" aria-pressed="true"><b>B</b>2NF</button><button class="opt" aria-pressed="false"><b>C</b>3NF</button><button class="opt" aria-pressed="false"><b>D</b>BCNF</button></div>
+<div class="foot"><button class="btn">Sebelumnya</button><span class="hint" role="status">Tersimpan otomatis</span><button class="btn pri">Berikutnya</button></div></div>
+</div></section>
+
+<section class="screen" id="course" aria-labelledby="h-c">
+<div class="bar"><div><h1 id="h-c">Course</h1><p>Kelola mata kuliah atau kursus yang memiliki assessment.</p></div><button class="btn pri" data-open="cform">Tambah course</button></div>
+<div class="split wide"><div>
+<div class="field" style="max-width:360px"><label for="cs">Cari course</label><input type="text" id="cs" placeholder="Kode atau nama"></div>
+<div class="tw"><table><thead><tr><th>Kode</th><th>Nama</th><th>Pengajar</th><th>Assessment</th><th>Status</th><th><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="ctb">
+<tr><td>BD101</td><td>Pengantar Basis Data</td><td>Nama pengajar</td><td class="num">3</td><td><span class="tag ok">Aktif</span></td><td class="act"><button class="btn sm ghost" data-edit>Ubah</button><button class="btn sm ghost danger" data-del>Hapus</button></td></tr>
+<tr><td>AL201</td><td>Algoritma dan Struktur Data</td><td>Nama pengajar</td><td class="num">1</td><td><span class="tag ok">Aktif</span></td><td class="act"><button class="btn sm ghost" data-edit>Ubah</button><button class="btn sm ghost danger" data-del>Hapus</button></td></tr>
+<tr><td>JK301</td><td>Jaringan Komputer</td><td>Nama pengajar</td><td class="num">0</td><td><span class="tag">Draf</span></td><td class="act"><button class="btn sm ghost" data-edit>Ubah</button><button class="btn sm ghost danger" data-del>Hapus</button></td></tr>
+</tbody></table></div>
+<p class="hint" style="margin-top:var(--space-sm)">Course yang punya assessment tidak bisa dihapus, hanya diarsipkan.</p>
+<h2 style="margin:var(--space-lg) 0 var(--space-sm)">Keadaan lain</h2>
+<div class="empty"><p>Belum ada course. Buat course pertama agar assessment punya tempat.</p><button class="btn pri">Tambah course</button></div>
+<div class="panel" style="margin-top:var(--space-sm)"><div class="sk" style="width:60%"></div><div class="sk" style="width:90%;margin-top:var(--space-sm)"></div><div class="sk" style="width:75%;margin-top:var(--space-sm)"></div></div>
+<p class="err" role="alert">Gagal memuat course. Periksa koneksi lalu coba lagi.</p>
+</div>
+<form class="panel" id="cform" aria-labelledby="h-cf" onsubmit="return false"><h3 id="h-cf">Course baru</h3><div style="height:var(--space-md)"></div>
+<div class="row2"><div class="field"><label for="ck">Kode</label><input type="text" id="ck" value="BD101"></div><div class="field"><label for="cst">Status</label><select id="cst"><option>Aktif</option><option>Draf</option></select></div></div>
+<div class="field"><label for="cn">Nama course</label><input type="text" id="cn"></div>
+<div class="field"><label for="cd">Deskripsi</label><textarea id="cd"></textarea></div>
+<p class="err" id="cer" hidden>Nama course wajib diisi.</p>
+<div class="foot"><button class="btn ghost" type="reset">Batal</button><button class="btn pri" type="submit" id="csave">Simpan</button></div></form>
+</div></section>
+
+<section class="screen" id="assessment" aria-labelledby="h-a">
+<div class="bar"><div><h1 id="h-a">Assessment dan section</h1><p>Pilih assessment, atur pengaturannya, lalu susun section di bawahnya.</p></div><button class="btn pri">Assessment baru</button></div>
+<div class="split"><aside class="panel"><div class="field"><label for="ac">Course</label><select id="ac"><option>BD101 Pengantar Basis Data</option><option>AL201 Algoritma dan Struktur Data</option></select></div>
+<ul class="list" id="al"><li><button aria-pressed="true">Ujian Tengah<small>Terbit</small></button></li><li><button aria-pressed="false">Kuis Bab 1<small>Terbit</small></button></li><li><button aria-pressed="false">Ujian Akhir<small>Draf</small></button></li></ul></aside>
+<div class="panel"><div style="display:flex;justify-content:space-between;gap:var(--space-sm);align-items:center"><h3>Pengaturan assessment</h3><span class="tag ok">Terbit</span></div><div style="height:var(--space-md)"></div>
+<div class="field"><label for="at">Judul</label><input type="text" id="at" value="Ujian Tengah"></div>
+<div class="row2"><div class="field"><label for="ad">Durasi (menit)</label><input type="number" id="ad" value="90"></div><div class="field"><label for="ap">Nilai lulus</label><input type="number" id="ap" value="70"></div></div>
+<div class="row2"><div class="field"><label for="ab">Buka</label><input type="text" id="ab" placeholder="Tanggal dan jam"></div><div class="field"><label for="ae">Tutup</label><input type="text" id="ae" placeholder="Tanggal dan jam"></div></div>
+<h3 style="margin:var(--space-md) 0 var(--space-sm)">Section</h3>
+<div id="secs">
+<div class="sec"><span class="n">1</span><input type="text" value="Konsep dasar" aria-label="Nama section"><input type="number" value="8" aria-label="Jumlah soal"><input type="number" value="30" aria-label="Bobot persen"><span><button class="btn sm ghost" data-up aria-label="Naik">Naik</button><button class="btn sm ghost danger" data-del>Hapus</button></span></div>
+<div class="sec"><span class="n">2</span><input type="text" value="Normalisasi" aria-label="Nama section"><input type="number" value="7" aria-label="Jumlah soal"><input type="number" value="40" aria-label="Bobot persen"><span><button class="btn sm ghost" data-up aria-label="Naik">Naik</button><button class="btn sm ghost danger" data-del>Hapus</button></span></div>
+<div class="sec"><span class="n">3</span><input type="text" value="SQL" aria-label="Nama section"><input type="number" value="5" aria-label="Jumlah soal"><input type="number" value="30" aria-label="Bobot persen"><span><button class="btn sm ghost" data-up aria-label="Naik">Naik</button><button class="btn sm ghost danger" data-del>Hapus</button></span></div>
+</div>
+<p class="hint">Kolom: nama, jumlah soal, bobot persen. Total bobot harus 100.</p>
+<div class="foot"><button class="btn" id="addsec">Tambah section</button><span><button class="btn ghost danger" data-del>Hapus assessment</button> <button class="btn pri">Simpan</button></span></div></div>
+</div></section>
+
+<section class="screen" id="choices" aria-labelledby="h-ch">
+<div class="bar"><div><h1 id="h-ch">Choices dan kunci</h1><p>Setiap soal punya pilihan jawaban dan tepat satu kunci.</p></div>
+<div style="min-width:240px"><label for="cse">Section</label><select id="cse"><option>Ujian Tengah, Normalisasi</option><option>Ujian Tengah, SQL</option></select></div></div>
+<div class="split"><aside class="panel"><ul class="list"><li><button aria-pressed="false">Soal 6<small>4 pilihan</small></button></li><li><button aria-pressed="true">Soal 7<small>4 pilihan</small></button></li><li><button aria-pressed="false">Soal 8<small>Belum ada kunci</small></button></li></ul><button class="btn" style="width:100%;margin-top:var(--space-md)">Tambah soal</button></aside>
+<div class="panel"><div class="field"><label for="qt">Teks soal</label><textarea id="qt">Relasi R(A,B,C) dengan dependensi fungsional A menentukan B dan B menentukan C. Pada bentuk normal manakah R pertama kali dilanggar?</textarea></div>
+<div class="row2"><div class="field"><label for="qw">Bobot</label><input type="number" id="qw" value="5"></div><div class="field"><label for="qty">Tipe</label><select id="qty"><option>Pilihan ganda, satu kunci</option><option>Pilihan ganda, banyak kunci</option></select></div></div>
+<h3 style="margin-bottom:var(--space-xs)">Pilihan jawaban</h3><p class="hint" style="margin-bottom:var(--space-sm)">Pilih tombol bulat untuk menandai kunci.</p>
+<div id="chs" role="radiogroup" aria-label="Kunci jawaban"></div>
+<p class="err" id="ker" hidden>Pilih satu kunci jawaban sebelum menyimpan.</p>
+<div class="field" style="margin-top:var(--space-md)"><label for="qe">Pembahasan (opsional)</label><textarea id="qe"></textarea></div>
+<div class="foot"><button class="btn" id="addch">Tambah pilihan</button><span><button class="btn ghost danger" data-del>Hapus soal</button> <button class="btn pri" id="ksave">Simpan soal</button></span></div></div>
+</div></section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function route(){const id=(location.hash||'#lembar-kerja').slice(1);const ok=$$('.screen').some(s=>s.id===id)?id:'lembar-kerja';
+$$('.screen').forEach(s=>s.classList.toggle('on',s.id===ok));
+$$('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+ok)||a.removeAttribute('aria-current'));
+$$('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page')});}
+addEventListener('hashchange',route);route();
+const ng=$('#ng');for(let i=1;i<=20;i++){const b=document.createElement('button');b.textContent=i;if(i<=12)b.className='done';if(i===4)b.classList.add('flag');if(i===7){b.className='cur'}ng.append(b)}
+ng.onclick=e=>{if(e.target.tagName==='BUTTON'){$$('#ng .cur').forEach(x=>x.classList.remove('cur'));e.target.classList.add('cur')}};
+$('#opts').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;$$('#opts .opt').forEach(o=>o.setAttribute('aria-pressed',o===b));$('#ng .cur').classList.add('done')};
+$('#flag').onclick=e=>{const p=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',p);e.target.textContent=p?'Ragu ditandai':'Tandai ragu';$('#ng .cur').classList.toggle('flag',p)};
+document.addEventListener('click',e=>{const d=e.target.closest('[data-del]');
+if(d){const row=d.closest('tr,.sec,.ch'),span=document.createElement('span');span.className='confirm';span.innerHTML='Yakin? <button class="btn sm danger">Ya</button><button class="btn sm ghost">Batal</button>';
+if(!row){d.replaceWith(span);span.dataset.target='';}else d.replaceWith(span);span._d=d;span._row=row;return}
+const c=e.target.closest('.confirm');if(c){const yes=e.target.classList.contains('danger');if(yes&&c._row)c._row.remove();else if(!yes)c.replaceWith(c._d)}
+const u=e.target.closest('[data-up]');if(u){const r=u.closest('.sec');if(r.previousElementSibling)r.parentNode.insertBefore(r,r.previousElementSibling);$$('#secs .n').forEach((n,i)=>n.textContent=i+1)}
+const o=e.target.closest('[data-open]');if(o)$('#'+o.dataset.open+' input').focus();
+const ed=e.target.closest('[data-edit]');if(ed){const t=ed.closest('tr').children;$('#h-cf').textContent='Ubah course';$('#ck').value=t[0].textContent;$('#cn').value=t[1].textContent;$('#cn').focus()}});
+$('#addsec').onclick=()=>{const s=$('#secs'),n=document.createElement('div');n.className='sec';n.innerHTML=`<span class="n">${s.children.length+1}</span><input type="text" aria-label="Nama section" placeholder="Nama section"><input type="number" value="0" aria-label="Jumlah soal"><input type="number" value="0" aria-label="Bobot persen"><span><button class="btn sm ghost" data-up>Naik</button><button class="btn sm ghost danger" data-del>Hapus</button></span>`;s.append(n);n.querySelector('input').focus()};
+$('#csave').onclick=()=>{$('#cer').hidden=!!$('#cn').value.trim();if(!$('#cn').value.trim())$('#cn').focus()};
+$('#al').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#al button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#at').value=b.firstChild.textContent};
+const chs=$('#chs'),texts=['1NF','2NF','3NF','BCNF'];
+function addCh(t,key){const i=chs.children.length,r=document.createElement('div');r.className='ch'+(key?' key':'');r.innerHTML=`<input type="radio" name="key" aria-label="Jadikan kunci" ${key?'checked':''}><span class="l">${String.fromCharCode(65+i)}</span><input type="text" aria-label="Teks pilihan" value="${t}"><button class="btn sm ghost danger" data-del>Hapus</button>`;chs.append(r)}
+texts.forEach((t,i)=>addCh(t,i===1));
+chs.onchange=e=>{$$('#chs .ch').forEach(r=>r.classList.toggle('key',r.querySelector('input[type=radio]').checked));$('#ker').hidden=true};
+$('#addch').onclick=()=>{addCh('');chs.lastChild.querySelector('input[type=text]').focus()};
+$('#ksave').onclick=()=>{$('#ker').hidden=!!$('#chs input:checked')};
+$('#cs').oninput=e=>$$('#ctb tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase()));
+
+</script></body></html>
