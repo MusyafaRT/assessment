@@ -8,7 +8,8 @@ export type ScreenId =
   | 'assessments'
   | 'assessment-detail'
   | 'questions'
-  | 'question-detail';
+  | 'question-detail'
+  | 'rag-documents';
 
 export interface SessionUser {
   id?: string;

@@ -7,6 +7,7 @@
   import CourseScreen from './screens/CourseScreen.svelte';
   import LoginScreen from './screens/LoginScreen.svelte';
   import QuestionDetailScreen from './screens/QuestionDetailScreen.svelte';
+  import RagDocumentScreen from './screens/RagDocumentScreen.svelte';
   import QuestionsScreen from './screens/QuestionsScreen.svelte';
   import WorksheetScreen from './screens/WorksheetScreen.svelte';
   import {
@@ -32,6 +33,7 @@
     'assessment-detail',
     'questions',
     'question-detail',
+    'rag-documents',
   ];
 
   const MAKER_SCREENS: ScreenId[] = [
@@ -40,6 +42,7 @@
     'assessment-detail',
     'questions',
     'question-detail',
+    'rag-documents',
   ];
 
   function getScreenFromHash(): ScreenId {
@@ -59,6 +62,7 @@
 
   let activeScreen = $state<ScreenId>(getScreenFromHash());
   let answererCourseId = $state<string | null>(null);
+  let ragCourseId = $state<string>('');
   let assessmentCourseFilter = $state<string>('all');
   let detailAssessmentId = $state<string>(assessmentStore.assessments[0]?.id ?? '');
   let questionAssessmentFilter = $state<string>('all');
@@ -125,6 +129,11 @@
     logoutAll();
     answererCourseId = null;
     navigate('login');
+  }
+
+  function handleOpenDocumentsForCourse(courseId: string) {
+    ragCourseId = courseId;
+    navigate('rag-documents');
   }
 
   function handleOpenAssessmentsForCourse(courseId: string) {
@@ -234,7 +243,15 @@
           onStartAssessment={handleStartAssessment}
         />
       {:else if activeScreen === 'courses'}
-        <CourseScreen onOpenAssessments={handleOpenAssessmentsForCourse} />
+        <CourseScreen
+          onOpenAssessments={handleOpenAssessmentsForCourse}
+          onOpenDocuments={handleOpenDocumentsForCourse}
+        />
+      {:else if activeScreen === 'rag-documents'}
+        <RagDocumentScreen
+          courseId={ragCourseId}
+          onBack={() => navigate('courses')}
+        />
       {:else if activeScreen === 'assessments'}
         <AssessmentScreen
           courseFilterId={assessmentCourseFilter}

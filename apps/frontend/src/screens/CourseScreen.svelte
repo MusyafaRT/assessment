@@ -4,6 +4,7 @@
     ArrowRight,
     CheckCircle2,
     FileEdit,
+    FileText,
     Plus,
     Search,
   } from 'lucide-svelte';
@@ -25,9 +26,10 @@
 
   interface Props {
     onOpenAssessments: (courseId: string) => void;
+    onOpenDocuments: (courseId: string) => void;
   }
 
-  let { onOpenAssessments }: Props = $props();
+  let { onOpenAssessments, onOpenDocuments }: Props = $props();
 
   type StatusFilter = 'All' | CourseItem['status'];
 
@@ -280,6 +282,15 @@
                   type="button"
                   variant="ghost"
                   size="sm"
+                  onclick={() => onOpenDocuments(course.id)}
+                >
+                  <FileText class="size-3.5" />
+                  Documents
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
                   onclick={() => handleEdit(course)}
                 >
                   Edit
@@ -386,6 +397,15 @@
                 <td
                   class="px-4 py-3 text-right align-middle whitespace-nowrap"
                 >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onclick={() => onOpenDocuments(course.id)}
+                  >
+                    <FileText class="size-3.5" />
+                    Documents
+                  </Button>
                   <Button
                     type="button"
                     variant="ghost"

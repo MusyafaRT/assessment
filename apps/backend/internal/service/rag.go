@@ -52,7 +52,8 @@ func NewRagService(repo repository.RagRepository, embedder rag.Embedder, chunker
 }
 
 func (s *RagService) Ingest(ctx context.Context, in IngestDocumentInput) (*model.RagDocument, error) {
-	title := strings.TrimSpace(in.Title)
+	in.Content = rag.SanitizeText(in.Content)
+	title := strings.TrimSpace(rag.SanitizeText(in.Title))
 	if title == "" {
 		return nil, fmt.Errorf("%w: title is required", ErrValidation)
 	}

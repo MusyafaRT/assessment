@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/dslipak/pdf"
 )
@@ -31,9 +32,17 @@ func ExtractPDFText(data []byte) (text string, err error) {
 		return "", fmt.Errorf("read pdf text: %w", err)
 	}
 
-	trimmed := strings.TrimSpace(buf.String())
+	trimmed := strings.TrimSpace(SanitizeText(buf.String()))
 	if trimmed == "" {
 		return "", fmt.Errorf("pdf contains no extractable text (possibly scanned image)")
 	}
 	return trimmed, nil
+}
+
+// SanitizeText membuang byte NUL dan urutan UTF-8 tidak valid agar aman disimpan di PostgreSQL.
+func SanitizeText(s string) string {
+	if !utf8.ValidString(s) {
+		s = strings.ToValidUTF8(s, "")
+	}
+	return strings.ReplaceAll(s, "\x00", "")
 }
