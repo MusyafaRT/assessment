@@ -40,6 +40,15 @@ type Config struct {
 	JinaDimensions  int
 	RagChunkSize    int
 	RagChunkOverlap int
+
+	// Konfigurasi LLM via OpenRouter (untuk generate soal otomatis).
+	OpenRouterAPIKey    string
+	OpenRouterBaseURL   string
+	OpenRouterModel     string
+	OpenRouterSiteURL   string
+	OpenRouterAppName   string
+	OpenRouterTimeout   time.Duration
+	OpenRouterMaxTokens int
 }
 
 // Load reads configuration from the environment (with an optional .env file).
@@ -89,6 +98,22 @@ func Load(env string) (*Config, error) {
 		return nil, fmt.Errorf("BE_RAG_CHUNK_OVERLAP harus >= 0 dan < BE_RAG_CHUNK_SIZE")
 	}
 
+	openRouterTimeout, err := getDuration("BE_OPENROUTER_TIMEOUT", 90*time.Second)
+	if err != nil {
+		return nil, fmt.Errorf("BE_OPENROUTER_TIMEOUT: %w", err)
+	}
+	if openRouterTimeout <= 0 {
+		return nil, fmt.Errorf("BE_OPENROUTER_TIMEOUT harus > 0")
+	}
+
+	openRouterMaxTokens, err := getInt("BE_OPENROUTER_MAX_TOKENS", 4096)
+	if err != nil {
+		return nil, fmt.Errorf("BE_OPENROUTER_MAX_TOKENS: %w", err)
+	}
+	if openRouterMaxTokens <= 0 {
+		return nil, fmt.Errorf("BE_OPENROUTER_MAX_TOKENS harus > 0")
+	}
+
 	return &Config{
 		EncryptionKey:         encKey,
 		EncryptionKeyFallback: encFallback,
@@ -108,6 +133,13 @@ func Load(env string) (*Config, error) {
 		JinaDimensions:        jinaDimensions,
 		RagChunkSize:          ragChunkSize,
 		RagChunkOverlap:       ragChunkOverlap,
+		OpenRouterAPIKey:      getEnv("BE_OPENROUTER_API_KEY", ""),
+		OpenRouterBaseURL:     getEnv("BE_OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1/chat/completions"),
+		OpenRouterModel:       getEnv("BE_OPENROUTER_MODEL", ""),
+		OpenRouterSiteURL:     getEnv("BE_OPENROUTER_SITE_URL", ""),
+		OpenRouterAppName:     getEnv("BE_OPENROUTER_APP_NAME", "assessment-backend"),
+		OpenRouterTimeout:     openRouterTimeout,
+		OpenRouterMaxTokens:   openRouterMaxTokens,
 	}, nil
 }
 

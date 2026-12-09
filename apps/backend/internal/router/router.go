@@ -1,12 +1,15 @@
 package router
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
 
 	_ "assessment/backend/docs"
+	"assessment/backend/internal/ai"
 	"assessment/backend/internal/config"
 	"assessment/backend/internal/crypto"
 	"assessment/backend/internal/handler"
@@ -44,6 +47,15 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 		panic(err)
 	}
 	embedder := rag.NewJinaEmbedder(cfg.JinaAPIKey, cfg.JinaBaseURL, cfg.JinaModel, cfg.JinaDimensions, nil)
+	aiClient := ai.NewOpenRouterClient(
+		cfg.OpenRouterAPIKey,
+		cfg.OpenRouterBaseURL,
+		cfg.OpenRouterModel,
+		cfg.OpenRouterSiteURL,
+		cfg.OpenRouterAppName,
+		cfg.OpenRouterMaxTokens,
+		&http.Client{Timeout: cfg.OpenRouterTimeout},
+	)
 
 	// ===== Service =====
 	userService := service.NewUserService(userRepo)
@@ -54,6 +66,9 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 	choiceService := service.NewChoiceService(choiceRepo, assessmentRepo)
 	attemptService := service.NewAttemptService(attemptRepo, assessmentRepo)
 	ragService := service.NewRagService(ragRepo, embedder, chunker)
+	generatorService := service.NewGeneratorService(
+		assessmentRepo, sectionRepo, questionRepo, choiceRepo, ragService, aiClient,
+	)
 
 	// ===== Handler =====
 	userHandler := handler.NewUserHandler(userService, cfg)
@@ -64,6 +79,7 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 	choiceHandler := handler.NewChoiceHandler(choiceService)
 	attemptHandler := handler.NewAttemptHandler(attemptService)
 	ragHandler := handler.NewRagHandler(ragService)
+	generatorHandler := handler.NewGeneratorHandler(generatorService)
 
 	auth := middleware.Auth([]byte(cfg.JWTSecret))
 	// Penulisan soal/ujian hanya untuk instructor/admin (users.role).
@@ -106,6 +122,7 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 		assessments := api.Group("/assessments", auth, instructorOnly)
 		{
 			assessments.POST("", assessmentHandler.Create)
+			assessments.POST("/generate", generatorHandler.Generate)
 			assessments.PATCH("/:id", assessmentHandler.Update)
 			assessments.DELETE("/:id", assessmentHandler.Delete)
 			assessments.POST("/:id/publish", assessmentHandler.Publish)

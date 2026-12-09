@@ -134,6 +134,80 @@ definitions:
     required:
     - title
     type: object
+  handler.GenerateAssessmentRequest:
+    properties:
+      course_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      description:
+        example: Kuis otomatis dari Modul 1
+        type: string
+      difficulty:
+        example: medium
+        type: string
+      document_ids:
+        items:
+          type: string
+        type: array
+      instructions:
+        type: string
+      language:
+        example: id
+        type: string
+      num_questions:
+        example: 5
+        type: integer
+      points:
+        example: 1
+        type: number
+      question_types:
+        example:
+        - single_choice
+        - multiple_choice
+        items:
+          type: string
+        type: array
+      rag_query:
+        example: matriks identitas dan determinan
+        type: string
+      section_title:
+        example: Bagian A
+        type: string
+      source_text:
+        example: Matriks adalah susunan bilangan berbentuk persegi panjang...
+        type: string
+      time_limit_minutes:
+        example: 30
+        type: integer
+      title:
+        example: Kuis Aljabar Linear
+        type: string
+      topic:
+        example: Operasi matriks dan determinan
+        type: string
+    type: object
+  handler.GenerateAssessmentResponse:
+    properties:
+      assessment:
+        $ref: '#/definitions/model.Assessment'
+      model:
+        type: string
+      questions:
+        items:
+          $ref: '#/definitions/handler.GeneratedQuestionResponse'
+        type: array
+      section:
+        $ref: '#/definitions/model.Section'
+    type: object
+  handler.GeneratedQuestionResponse:
+    properties:
+      choices:
+        items:
+          $ref: '#/definitions/model.QuestionChoice'
+        type: array
+      question:
+        $ref: '#/definitions/model.Question'
+    type: object
   handler.GradeAnswerRequest:
     properties:
       feedback:
@@ -959,6 +1033,44 @@ paths:
       summary: Create section
       tags:
       - sections
+  /assessments/generate:
+    post:
+      consumes:
+      - application/json
+      description: Membuat assessment draft lengkap dari topik, teks materi, dan/atau
+        semantic search RAG. Hanya instructor/admin. Memerlukan BE_OPENROUTER_API_KEY
+        dan BE_OPENROUTER_MODEL.
+      parameters:
+      - description: Parameter generasi
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.GenerateAssessmentRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.GenerateAssessmentResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Generate assessment & questions with AI
+      tags:
+      - ai
   /attempts:
     get:
       produces:

@@ -64,6 +64,13 @@ cp .env.example .env
 | `BE_JINA_DIMENSIONS`   | `512`                               | Vector dimensions (must match `vector(512)` column)                 |
 | `BE_RAG_CHUNK_SIZE`    | `800`                               | Max runes per document chunk                                        |
 | `BE_RAG_CHUNK_OVERLAP` | `120`                               | Overlapping runes between consecutive chunks                        |
+| `BE_OPENROUTER_API_KEY` | `""`                              | OpenRouter API key; **required** for AI assessment generation       |
+| `BE_OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1/chat/completions` | OpenRouter chat completions endpoint                 |
+| `BE_OPENROUTER_MODEL`  | `""`                                | Model slug (e.g. `openai/gpt-4o-mini`); **required** for AI         |
+| `BE_OPENROUTER_SITE_URL` | `""`                              | Sent as `HTTP-Referer` header to OpenRouter                         |
+| `BE_OPENROUTER_APP_NAME` | `assessment-backend`              | Sent as `X-Title` header to OpenRouter                              |
+| `BE_OPENROUTER_TIMEOUT` | `90s`                              | HTTP timeout per LLM call                                           |
+| `BE_OPENROUTER_MAX_TOKENS` | `4096`                          | Default max output tokens                                           |
 
 ### `.env` Loading Precedence
 
@@ -130,6 +137,7 @@ swag init -g cmd/server/main.go -o docs
 | **Sections, Questions, Choices** | CRUD under `/api/assessments/:id/sections`, `/api/sections/:id/questions`, `/api/questions/:id/choices`                                                                           | `instructor`/`admin`                                                   |
 | **Attempts & Grading**           | `POST /api/assessments/:id/attempts`, `GET /api/attempts`, `PUT /api/attempts/:id/answers`, `POST /api/attempts/:id/submit`, `POST /api/attempts/:id/answers/:answerId/grade`     | Participant / `instructor`/`admin`                                     |
 | **RAG Documents & Search**       | `POST /api/rag/documents` (multi-file upload), `POST /api/rag/documents/text` (JSON), `GET /api/rag/documents`, `GET /api/rag/documents/:id`, `POST /api/rag/documents/:id/reindex`, `DELETE /api/rag/documents/:id`, `POST /api/rag/search` | Read/Search: Authenticated; Write/Reindex/Delete: `instructor`/`admin` |
+| **AI Question Generation**       | `POST /api/assessments/generate` — membuat assessment draft + section + soal + pilihan dari topik/materi/hasil RAG | `instructor`/`admin`                                                   |
 
 ### RAG Quick Examples
 
@@ -167,6 +175,28 @@ curl -X POST http://localhost:8080/api/rag/search \
     "min_similarity": 0.3
   }'
 ```
+
+### AI Generation Quick Example
+
+Set `BE_OPENROUTER_API_KEY` and `BE_OPENROUTER_MODEL` (e.g. `openai/gpt-4o-mini`) first. The endpoint creates a **draft** assessment, so nothing is visible to participants until published.
+
+```bash
+curl -X POST http://localhost:8080/api/assessments/generate \
+  -H "Authorization: Bearer $INSTRUCTOR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Kuis Aljabar Linear",
+    "topic": "Operasi matriks dan determinan",
+    "rag_query": "matriks identitas dan determinan",
+    "num_questions": 5,
+    "question_types": ["single_choice", "multiple_choice"],
+    "difficulty": "medium",
+    "language": "id",
+    "points": 1
+  }'
+```
+
+`source_text` can be used instead of (or together with) `rag_query` to supply material directly. If neither topic nor material is found, the request fails with a validation error; if OpenRouter is not configured, it returns `503`.
 
 ## Testing & Build
 
