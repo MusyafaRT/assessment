@@ -135,7 +135,15 @@ export const useAssessmentStore = createStore((set, get) => ({
             });
             const mapped = mapAssessment(res.data);
             set((state) => ({
-                assessments: state.assessments.map((a) => a.id === id ? { ...a, ...patch, ...mapped } : a),
+                assessments: state.assessments.map((a) => a.id === id
+                    ? {
+                        ...a,
+                        ...mapped,
+                        openAt: a.openAt,
+                        closeAt: a.closeAt,
+                        ...patch,
+                    }
+                    : a),
             }));
         }
         catch (err) {
@@ -199,16 +207,26 @@ export const useAssessmentStore = createStore((set, get) => ({
         }));
         return removedSectionIds;
     },
-    createSection: async (assessmentId) => {
+    createSection: async (assessmentId, input) => {
         set({ error: null });
         const existing = get().getSectionsByAssessment(assessmentId);
         const nextOrder = existing.length > 0 ? Math.max(...existing.map((s) => s.order)) + 1 : 1;
+        const title = input?.name?.trim() || `Section ${nextOrder}`;
         try {
             const res = await api.assessments.sectionsCreate(assessmentId, {
-                title: `Section ${nextOrder}`,
+                title,
                 position: nextOrder,
             });
             const created = mapSection(res.data, assessmentId);
+            if (input?.weight !== undefined) {
+                created.weight = input.weight;
+            }
+            if (input?.topic !== undefined) {
+                created.topic = input.topic;
+            }
+            if (input?.targetQuestions !== undefined) {
+                created.targetQuestions = input.targetQuestions;
+            }
             set((state) => ({ sections: [...state.sections, created] }));
             return created;
         }

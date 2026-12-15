@@ -31,11 +31,11 @@ func (s *SectionService) assertDraft(ctx context.Context, assessmentID string) e
 	return nil
 }
 
-func (s *SectionService) Create(ctx context.Context, assessmentID string, title string, description *string, position *int, timeLimitMinutes *int) (*model.Section, error) {
+func (s *SectionService) Create(ctx context.Context, assessmentID string, title string, description *string, position *int, timeLimitMinutes *int, weight *float64, targetQuestions *int, pointsPerQuestion *float64, topic *string) (*model.Section, error) {
 	if err := s.assertDraft(ctx, assessmentID); err != nil {
 		return nil, err
 	}
-	sec, err := s.repo.Create(ctx, assessmentID, title, description, position, timeLimitMinutes)
+	sec, err := s.repo.Create(ctx, assessmentID, title, description, position, timeLimitMinutes, weight, targetQuestions, pointsPerQuestion, topic)
 	if err != nil {
 		return nil, mapRepoErr(err, "create section")
 	}

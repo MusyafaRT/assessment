@@ -22,6 +22,8 @@ func NewGeneratorHandler(s *service.GeneratorService) *GeneratorHandler {
 
 // GenerateAssessmentRequest payload generate assessment + soal otomatis.
 type GenerateAssessmentRequest struct {
+	AssessmentID     *string  `json:"assessment_id"`
+	SectionID        *string  `json:"section_id"`
 	CourseID         *string  `json:"course_id" example:"550e8400-e29b-41d4-a716-446655440000"`
 	Title            string   `json:"title" example:"Kuis Aljabar Linear"`
 	Description      *string  `json:"description" example:"Kuis otomatis dari Modul 1"`
@@ -81,6 +83,8 @@ func (h *GeneratorHandler) Generate(c *gin.Context) {
 	}
 
 	result, err := h.service.Generate(c.Request.Context(), service.GenerateAssessmentInput{
+		AssessmentID:     req.AssessmentID,
+		SectionID:        req.SectionID,
 		CourseID:         req.CourseID,
 		Title:            req.Title,
 		Description:      req.Description,

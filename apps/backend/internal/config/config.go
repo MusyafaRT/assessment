@@ -49,6 +49,14 @@ type Config struct {
 	OpenRouterAppName   string
 	OpenRouterTimeout   time.Duration
 	OpenRouterMaxTokens int
+
+	// Konfigurasi LLM provider ("openrouter" atau "litellm") dan LiteLLM proxy.
+	LLMProvider      string
+	LiteLLMAPIKey    string
+	LiteLLMBaseURL   string
+	LiteLLMModel     string
+	LiteLLMTimeout   time.Duration
+	LiteLLMMaxTokens int
 }
 
 // Load reads configuration from the environment (with an optional .env file).
@@ -106,12 +114,20 @@ func Load(env string) (*Config, error) {
 		return nil, fmt.Errorf("BE_OPENROUTER_TIMEOUT harus > 0")
 	}
 
-	openRouterMaxTokens, err := getInt("BE_OPENROUTER_MAX_TOKENS", 4096)
+	openRouterMaxTokens, err := getInt("BE_OPENROUTER_MAX_TOKENS", 16384)
 	if err != nil {
 		return nil, fmt.Errorf("BE_OPENROUTER_MAX_TOKENS: %w", err)
 	}
 	if openRouterMaxTokens <= 0 {
 		return nil, fmt.Errorf("BE_OPENROUTER_MAX_TOKENS harus > 0")
+	}
+
+	liteLLMMaxTokens, err := getInt("BE_LITELLM_MAX_TOKENS", openRouterMaxTokens)
+	if err != nil {
+		return nil, fmt.Errorf("BE_LITELLM_MAX_TOKENS: %w", err)
+	}
+	if liteLLMMaxTokens <= 0 {
+		return nil, fmt.Errorf("BE_LITELLM_MAX_TOKENS harus > 0")
 	}
 
 	return &Config{
@@ -140,6 +156,12 @@ func Load(env string) (*Config, error) {
 		OpenRouterAppName:     getEnv("BE_OPENROUTER_APP_NAME", "assessment-backend"),
 		OpenRouterTimeout:     openRouterTimeout,
 		OpenRouterMaxTokens:   openRouterMaxTokens,
+		LLMProvider:           getEnv("BE_LLM_PROVIDER", "openrouter"),
+		LiteLLMAPIKey:         getEnv("BE_LITELLM_API_KEY", ""),
+		LiteLLMBaseURL:        getEnv("BE_LITELLM_BASE_URL", "http://localhost:4000/v1/chat/completions"),
+		LiteLLMModel:          getEnv("BE_LITELLM_MODEL", ""),
+		LiteLLMTimeout:        openRouterTimeout,
+		LiteLLMMaxTokens:      liteLLMMaxTokens,
 	}, nil
 }
 

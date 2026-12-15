@@ -45,32 +45,32 @@ Copy `.env.example` to `.env`:
 cp .env.example .env
 ```
 
-| Variable               | Default                             | Description                                                         |
-| ---------------------- | ----------------------------------- | ------------------------------------------------------------------- |
-| `PORT`                 | `8080`                              | HTTP server port                                                    |
-| `APP_ENV`              | `development`                       | Application environment label                                       |
-| `BE_DATABASE_HOST`     | `localhost`                         | PostgreSQL host                                                     |
-| `BE_DATABASE_PORT`     | `5432`                              | PostgreSQL port                                                     |
-| `BE_DATABASE_USER`     | `user`                              | PostgreSQL user                                                     |
-| `BE_DATABASE_PASSWORD` | `password`                          | PostgreSQL password                                                 |
-| `BE_DATABASE_NAME`     | `mydb`                              | PostgreSQL database name                                            |
-| `BE_DATABASE_SSLMODE`  | `prefer`                            | PostgreSQL SSL mode                                                 |
-| `BE_JWT_SECRET`        | `dev-secret-change-me`              | JWT signing secret (change in production)                           |
-| `BE_JWT_EXPIRY`        | `24h`                               | JWT token lifetime                                                  |
-| `BE_ENCRYPTION_KEY`    | _(dev fallback)_                    | 64-char hex (32-byte) AES-256-GCM key; **required** in `production` |
-| `BE_JINA_API_KEY`      | `""`                                | Jina AI API key for RAG embeddings                                  |
-| `BE_JINA_BASE_URL`     | `https://api.jina.ai/v1/embeddings` | Jina Embeddings API endpoint                                        |
-| `BE_JINA_MODEL`        | `jina-embeddings-v3`                | Embedding model name                                                |
-| `BE_JINA_DIMENSIONS`   | `512`                               | Vector dimensions (must match `vector(512)` column)                 |
-| `BE_RAG_CHUNK_SIZE`    | `800`                               | Max runes per document chunk                                        |
-| `BE_RAG_CHUNK_OVERLAP` | `120`                               | Overlapping runes between consecutive chunks                        |
-| `BE_OPENROUTER_API_KEY` | `""`                              | OpenRouter API key; **required** for AI assessment generation       |
-| `BE_OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1/chat/completions` | OpenRouter chat completions endpoint                 |
-| `BE_OPENROUTER_MODEL`  | `""`                                | Model slug (e.g. `openai/gpt-4o-mini`); **required** for AI         |
-| `BE_OPENROUTER_SITE_URL` | `""`                              | Sent as `HTTP-Referer` header to OpenRouter                         |
-| `BE_OPENROUTER_APP_NAME` | `assessment-backend`              | Sent as `X-Title` header to OpenRouter                              |
-| `BE_OPENROUTER_TIMEOUT` | `90s`                              | HTTP timeout per LLM call                                           |
-| `BE_OPENROUTER_MAX_TOKENS` | `4096`                          | Default max output tokens                                           |
+| Variable                   | Default                                         | Description                                                         |
+| -------------------------- | ----------------------------------------------- | ------------------------------------------------------------------- |
+| `PORT`                     | `8080`                                          | HTTP server port                                                    |
+| `APP_ENV`                  | `development`                                   | Application environment label                                       |
+| `BE_DATABASE_HOST`         | `localhost`                                     | PostgreSQL host                                                     |
+| `BE_DATABASE_PORT`         | `5432`                                          | PostgreSQL port                                                     |
+| `BE_DATABASE_USER`         | `user`                                          | PostgreSQL user                                                     |
+| `BE_DATABASE_PASSWORD`     | `password`                                      | PostgreSQL password                                                 |
+| `BE_DATABASE_NAME`         | `mydb`                                          | PostgreSQL database name                                            |
+| `BE_DATABASE_SSLMODE`      | `prefer`                                        | PostgreSQL SSL mode                                                 |
+| `BE_JWT_SECRET`            | `dev-secret-change-me`                          | JWT signing secret (change in production)                           |
+| `BE_JWT_EXPIRY`            | `24h`                                           | JWT token lifetime                                                  |
+| `BE_ENCRYPTION_KEY`        | _(dev fallback)_                                | 64-char hex (32-byte) AES-256-GCM key; **required** in `production` |
+| `BE_JINA_API_KEY`          | `""`                                            | Jina AI API key for RAG embeddings                                  |
+| `BE_JINA_BASE_URL`         | `https://api.jina.ai/v1/embeddings`             | Jina Embeddings API endpoint                                        |
+| `BE_JINA_MODEL`            | `jina-embeddings-v3`                            | Embedding model name                                                |
+| `BE_JINA_DIMENSIONS`       | `512`                                           | Vector dimensions (must match `vector(512)` column)                 |
+| `BE_RAG_CHUNK_SIZE`        | `800`                                           | Max runes per document chunk                                        |
+| `BE_RAG_CHUNK_OVERLAP`     | `120`                                           | Overlapping runes between consecutive chunks                        |
+| `BE_OPENROUTER_API_KEY`    | `""`                                            | OpenRouter API key; **required** for AI assessment generation       |
+| `BE_OPENROUTER_BASE_URL`   | `https://openrouter.ai/api/v1/chat/completions` | OpenRouter chat completions endpoint                                |
+| `BE_OPENROUTER_MODEL`      | `""`                                            | Model slug (e.g. `openai/gpt-4o-mini`); **required** for AI         |
+| `BE_OPENROUTER_SITE_URL`   | `""`                                            | Sent as `HTTP-Referer` header to OpenRouter                         |
+| `BE_OPENROUTER_APP_NAME`   | `assessment-backend`                            | Sent as `X-Title` header to OpenRouter                              |
+| `BE_OPENROUTER_TIMEOUT`    | `90s`                                           | HTTP timeout per LLM call                                           |
+| `BE_OPENROUTER_MAX_TOKENS` | `4096`                                          | Default max output tokens                                           |
 
 ### `.env` Loading Precedence
 
@@ -129,15 +129,15 @@ swag init -g cmd/server/main.go -o docs
 
 ## API Overview
 
-| Group                            | Endpoints                                                                                                                                                                         | Access                                                                 |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| **Auth & Users**                 | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/users/me`                                                                                                            | Public / Authenticated                                                 |
-| **Courses**                      | `GET /api/courses`, `GET /api/courses/:id`, `POST/PATCH/DELETE /api/courses`                                                                                                      | Authenticated (write: `instructor`/`admin`)                            |
-| **Assessments**                  | `GET/POST/PATCH/DELETE /api/assessments`, `POST /:id/publish`, `POST /:id/new-version`                                                                                            | Authenticated (write: `instructor`/`admin`)                            |
-| **Sections, Questions, Choices** | CRUD under `/api/assessments/:id/sections`, `/api/sections/:id/questions`, `/api/questions/:id/choices`                                                                           | `instructor`/`admin`                                                   |
-| **Attempts & Grading**           | `POST /api/assessments/:id/attempts`, `GET /api/attempts`, `PUT /api/attempts/:id/answers`, `POST /api/attempts/:id/submit`, `POST /api/attempts/:id/answers/:answerId/grade`     | Participant / `instructor`/`admin`                                     |
+| Group                            | Endpoints                                                                                                                                                                                                                                    | Access                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| **Auth & Users**                 | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/users/me`                                                                                                                                                                       | Public / Authenticated                                                 |
+| **Courses**                      | `GET /api/courses`, `GET /api/courses/:id`, `POST/PATCH/DELETE /api/courses`                                                                                                                                                                 | Authenticated (write: `instructor`/`admin`)                            |
+| **Assessments**                  | `GET/POST/PATCH/DELETE /api/assessments`, `POST /:id/publish`, `POST /:id/new-version`                                                                                                                                                       | Authenticated (write: `instructor`/`admin`)                            |
+| **Sections, Questions, Choices** | CRUD under `/api/assessments/:id/sections`, `/api/sections/:id/questions`, `/api/questions/:id/choices`                                                                                                                                      | `instructor`/`admin`                                                   |
+| **Attempts & Grading**           | `POST /api/assessments/:id/attempts`, `GET /api/attempts`, `PUT /api/attempts/:id/answers`, `POST /api/attempts/:id/submit`, `POST /api/attempts/:id/answers/:answerId/grade`                                                                | Participant / `instructor`/`admin`                                     |
 | **RAG Documents & Search**       | `POST /api/rag/documents` (multi-file upload), `POST /api/rag/documents/text` (JSON), `GET /api/rag/documents`, `GET /api/rag/documents/:id`, `POST /api/rag/documents/:id/reindex`, `DELETE /api/rag/documents/:id`, `POST /api/rag/search` | Read/Search: Authenticated; Write/Reindex/Delete: `instructor`/`admin` |
-| **AI Question Generation**       | `POST /api/assessments/generate` — membuat assessment draft + section + soal + pilihan dari topik/materi/hasil RAG | `instructor`/`admin`                                                   |
+| **AI Question Generation**       | `POST /api/assessments/generate` — membuat assessment draft + section + soal + pilihan dari topik/materi/hasil RAG                                                                                                                           | `instructor`/`admin`                                                   |
 
 ### RAG Quick Examples
 

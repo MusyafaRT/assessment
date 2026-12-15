@@ -14,6 +14,7 @@
     XCircle,
   } from 'lucide-svelte';
   import { onMount, untrack } from 'svelte';
+  import MarkdownMath from '../components/MarkdownMath.svelte';
   import Badge from '../lib/components/ui/Badge.svelte';
   import Button from '../lib/components/ui/Button.svelte';
   import Card from '../lib/components/ui/Card.svelte';
@@ -370,9 +371,9 @@
                 </Badge>
               </div>
 
-              <p class="mb-3 max-w-[65ch] text-sm font-medium text-foreground">
-                {q.text}
-              </p>
+              <div class="mb-3 max-w-[65ch] text-sm font-medium text-foreground">
+                <MarkdownMath text={q.text} />
+              </div>
 
               <div class="flex flex-col gap-1.5 text-sm">
                 {#each q.choices as ch, idx (ch.id)}
@@ -386,7 +387,8 @@
                         : 'border-border bg-surface text-muted-foreground'}"
                   >
                     <span>
-                      <strong class="font-medium">{letter}.</strong> {ch.text}
+                      <strong class="font-medium">{letter}.</strong>
+                      <MarkdownMath text={ch.text} inline />
                     </span>
                     <span class="shrink-0 text-xs font-medium">
                       {#if ch.isKey && picked}
@@ -408,9 +410,9 @@
                   <div class="mb-1 text-xs font-medium text-muted-foreground">
                     Explanation
                   </div>
-                  <p class="whitespace-pre-line text-foreground">
-                    {q.explanation}
-                  </p>
+                  <div class="text-foreground">
+                    <MarkdownMath text={q.explanation} />
+                  </div>
                 </div>
               {/if}
             </Card>
@@ -548,9 +550,9 @@
             </Button>
           </div>
 
-          <p class="mb-2 max-w-[65ch] text-lg leading-relaxed text-foreground">
-            {q.text}
-          </p>
+          <div class="mb-2 max-w-[65ch] text-lg leading-relaxed text-foreground">
+            <MarkdownMath text={q.text} />
+          </div>
           {#if q.type === 'multiple'}
             <p class="mb-5 text-xs text-muted-foreground">
               Select all that apply.
@@ -587,7 +589,7 @@
                     {letter}
                   {/if}
                 </span>
-                <span class="flex-1">{opt.text}</span>
+                <span class="flex-1"><MarkdownMath text={opt.text} inline /></span>
               </button>
             {/each}
           </div>

@@ -52,14 +52,18 @@ type Assessment struct {
 
 // Section adalah pengelompokan soal dalam satu versi assessment.
 type Section struct {
-	ID               string    `json:"id"`
-	AssessmentID     string    `json:"assessment_id"`
-	Title            string    `json:"title"`
-	Description      *string   `json:"description"`
-	Position         int       `json:"position"`
-	TimeLimitMinutes *int      `json:"time_limit_minutes"`
-	CreatedAt        time.Time `json:"created_at"`
-	UpdatedAt        time.Time `json:"updated_at"`
+	ID                string    `json:"id"`
+	AssessmentID      string    `json:"assessment_id"`
+	Title             string    `json:"title"`
+	Description       *string   `json:"description"`
+	Position          int       `json:"position"`
+	TimeLimitMinutes  *int      `json:"time_limit_minutes"`
+	Weight            float64   `json:"weight"`
+	TargetQuestions   *int      `json:"target_questions,omitempty"`
+	PointsPerQuestion *float64  `json:"points_per_question,omitempty"`
+	Topic             *string   `json:"topic,omitempty"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
 }
 
 // Question adalah soal. ModelAnswer hanya untuk short_answer/essay dan

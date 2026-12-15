@@ -38,8 +38,9 @@ type Message struct {
 
 // CompleteOptions mengatur parameter generasi.
 type CompleteOptions struct {
-	Temperature float64
-	MaxTokens   int
+	Temperature    float64
+	MaxTokens      int
+	ResponseFormat map[string]any
 }
 
 // Client adalah kontrak pemanggil model bahasa.

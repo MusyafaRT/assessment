@@ -2,6 +2,7 @@ package router
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -47,15 +48,26 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 		panic(err)
 	}
 	embedder := rag.NewJinaEmbedder(cfg.JinaAPIKey, cfg.JinaBaseURL, cfg.JinaModel, cfg.JinaDimensions, nil)
-	aiClient := ai.NewOpenRouterClient(
-		cfg.OpenRouterAPIKey,
-		cfg.OpenRouterBaseURL,
-		cfg.OpenRouterModel,
-		cfg.OpenRouterSiteURL,
-		cfg.OpenRouterAppName,
-		cfg.OpenRouterMaxTokens,
-		&http.Client{Timeout: cfg.OpenRouterTimeout},
-	)
+	var aiClient ai.Client
+	if strings.EqualFold(cfg.LLMProvider, "litellm") {
+		aiClient = ai.NewLiteLLMClient(
+			cfg.LiteLLMAPIKey,
+			cfg.LiteLLMBaseURL,
+			cfg.LiteLLMModel,
+			cfg.LiteLLMMaxTokens,
+			&http.Client{Timeout: cfg.LiteLLMTimeout},
+		)
+	} else {
+		aiClient = ai.NewOpenRouterClient(
+			cfg.OpenRouterAPIKey,
+			cfg.OpenRouterBaseURL,
+			cfg.OpenRouterModel,
+			cfg.OpenRouterSiteURL,
+			cfg.OpenRouterAppName,
+			cfg.OpenRouterMaxTokens,
+			&http.Client{Timeout: cfg.OpenRouterTimeout},
+		)
+	}
 
 	// ===== Service =====
 	userService := service.NewUserService(userRepo)

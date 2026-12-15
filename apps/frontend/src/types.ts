@@ -32,6 +32,8 @@ export interface SectionItem {
   assessmentId: string;
   name: string;
   description?: string;
+  topic?: string;
+  targetQuestions?: number;
   weight: number;
   order: number;
 }

@@ -10,6 +10,31 @@
  * ---------------------------------------------------------------
  */
 
+export enum ModelRagSourceType {
+  RagSourceText = "text",
+  RagSourceMarkdown = "markdown",
+  RagSourcePDF = "pdf",
+}
+
+export enum ModelRagDocumentStatus {
+  RagStatusPending = "pending",
+  RagStatusProcessing = "processing",
+  RagStatusReady = "ready",
+  RagStatusFailed = "failed",
+}
+
+export interface HandlerBatchUploadRagItemError {
+  error?: string;
+  file_name?: string;
+}
+
+export interface HandlerBatchUploadRagResponse {
+  documents?: ModelRagDocument[];
+  failed?: HandlerBatchUploadRagItemError[];
+  succeeded?: number;
+  total?: number;
+}
+
 export interface HandlerCreateAssessmentRequest {
   /** @example "uuid" */
   course_id?: string;
@@ -52,6 +77,22 @@ export interface HandlerCreateQuestionRequest {
   type: string;
 }
 
+export interface HandlerCreateRagDocumentRequest {
+  /** @example "Matriks adalah susunan bilangan..." */
+  content: string;
+  /** @example "550e8400-e29b-41d4-a716-446655440000" */
+  course_id?: string;
+  /** @example "modul-1.md" */
+  file_name?: string;
+  metadata?: Record<string, any>;
+  /** @example "text/markdown" */
+  mime_type?: string;
+  /** @example "markdown" */
+  source_type?: ModelRagSourceType;
+  /** @example "Modul 1: Aljabar Linear" */
+  title: string;
+}
+
 export interface HandlerCreateSectionRequest {
   description?: string;
   /** @example 1 */
@@ -59,6 +100,49 @@ export interface HandlerCreateSectionRequest {
   time_limit_minutes?: number;
   /** @example "Bagian A" */
   title: string;
+}
+
+export interface HandlerGenerateAssessmentRequest {
+  /** @example "550e8400-e29b-41d4-a716-446655440000" */
+  course_id?: string;
+  /** @example "Kuis otomatis dari Modul 1" */
+  description?: string;
+  /** @example "medium" */
+  difficulty?: string;
+  document_ids?: string[];
+  instructions?: string;
+  /** @example "id" */
+  language?: string;
+  /** @example 5 */
+  num_questions?: number;
+  /** @example 1 */
+  points?: number;
+  /** @example ["single_choice","multiple_choice"] */
+  question_types?: string[];
+  /** @example "matriks identitas dan determinan" */
+  rag_query?: string;
+  /** @example "Bagian A" */
+  section_title?: string;
+  /** @example "Matriks adalah susunan bilangan berbentuk persegi panjang..." */
+  source_text?: string;
+  /** @example 30 */
+  time_limit_minutes?: number;
+  /** @example "Kuis Aljabar Linear" */
+  title?: string;
+  /** @example "Operasi matriks dan determinan" */
+  topic?: string;
+}
+
+export interface HandlerGenerateAssessmentResponse {
+  assessment?: ModelAssessment;
+  model?: string;
+  questions?: HandlerGeneratedQuestionResponse[];
+  section?: ModelSection;
+}
+
+export interface HandlerGeneratedQuestionResponse {
+  choices?: ModelQuestionChoice[];
+  question?: ModelQuestion;
 }
 
 export interface HandlerGradeAnswerRequest {
@@ -102,6 +186,22 @@ export interface HandlerSaveAnswerRequest {
   choice_ids?: string[];
   /** @example "uuid" */
   question_id: string;
+}
+
+export interface HandlerSearchRagRequest {
+  course_id?: string;
+  document_ids?: string[];
+  /** @example 0.3 */
+  min_similarity?: number;
+  /** @example "Apa itu matriks identitas?" */
+  query: string;
+  /** @example 5 */
+  top_k?: number;
+}
+
+export interface HandlerSearchRagResponse {
+  count?: number;
+  results?: ModelRagSearchResult[];
 }
 
 export interface HandlerUpdateAssessmentRequest {
@@ -299,6 +399,36 @@ export interface ModelQuestionView {
   position?: number;
   text?: string;
   type?: string;
+}
+
+export interface ModelRagDocument {
+  chunk_count?: number;
+  content_hash?: string;
+  course_id?: string;
+  created_at?: string;
+  created_by?: string;
+  embedding_dim?: number;
+  embedding_model?: string;
+  error_message?: string;
+  file_name?: string;
+  id?: string;
+  metadata?: Record<string, any>;
+  mime_type?: string;
+  source_type?: ModelRagSourceType;
+  status?: ModelRagDocumentStatus;
+  title?: string;
+  updated_at?: string;
+}
+
+export interface ModelRagSearchResult {
+  chunk_id?: string;
+  chunk_index?: number;
+  content?: string;
+  course_id?: string;
+  document_id?: string;
+  document_title?: string;
+  metadata?: Record<string, any>;
+  similarity?: number;
 }
 
 export interface ModelSection {
@@ -541,6 +671,29 @@ export class Api<
     ) =>
       this.request<ModelAssessment, Record<string, string>>({
         path: `/assessments`,
+        method: "POST",
+        body: request,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Membuat assessment draft lengkap dari topik, teks materi, dan/atau semantic search RAG. Hanya instructor/admin. Memerlukan BE_OPENROUTER_API_KEY dan BE_OPENROUTER_MODEL.
+     *
+     * @tags ai
+     * @name GenerateCreate
+     * @summary Generate assessment & questions with AI
+     * @request POST:/assessments/generate
+     * @secure
+     */
+    generateCreate: (
+      request: HandlerGenerateAssessmentRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HandlerGenerateAssessmentResponse, Record<string, string>>({
+        path: `/assessments/generate`,
         method: "POST",
         body: request,
         secure: true,
@@ -1156,6 +1309,166 @@ export class Api<
     ) =>
       this.request<ModelQuestionChoice, Record<string, string>>({
         path: `/questions/${id}/choices`,
+        method: "POST",
+        body: request,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
+  rag = {
+    /**
+     * No description
+     *
+     * @tags rag
+     * @name DocumentsList
+     * @summary List RAG documents
+     * @request GET:/rag/documents
+     * @secure
+     */
+    documentsList: (
+      query?: {
+        /** Filter by course ID */
+        course_id?: string;
+        /** Filter by status (pending, processing, ready, failed) */
+        status?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<ModelRagDocument[], Record<string, string>>({
+        path: `/rag/documents`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags rag
+     * @name DocumentsCreate
+     * @summary Upload and index one or more RAG documents
+     * @request POST:/rag/documents
+     * @secure
+     */
+    documentsCreate: (
+      data: {
+        /**
+         * Document files (.txt, .md, .markdown, .pdf); supports multiple files
+         * @format binary
+         */
+        files: File;
+        /** Optional course ID */
+        course_id?: string;
+        /** Optional JSON metadata object */
+        metadata?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<HandlerBatchUploadRagResponse, Record<string, string>>({
+        path: `/rag/documents`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.FormData,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags rag
+     * @name DocumentsTextCreate
+     * @summary Create and index RAG document from JSON text
+     * @request POST:/rag/documents/text
+     * @secure
+     */
+    documentsTextCreate: (
+      request: HandlerCreateRagDocumentRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ModelRagDocument, Record<string, string>>({
+        path: `/rag/documents/text`,
+        method: "POST",
+        body: request,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags rag
+     * @name DocumentsDetail
+     * @summary Get RAG document
+     * @request GET:/rag/documents/{id}
+     * @secure
+     */
+    documentsDetail: (id: string, params: RequestParams = {}) =>
+      this.request<ModelRagDocument, Record<string, string>>({
+        path: `/rag/documents/${id}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags rag
+     * @name DocumentsDelete
+     * @summary Delete RAG document
+     * @request DELETE:/rag/documents/{id}
+     * @secure
+     */
+    documentsDelete: (id: string, params: RequestParams = {}) =>
+      this.request<void, Record<string, string>>({
+        path: `/rag/documents/${id}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags rag
+     * @name DocumentsReindexCreate
+     * @summary Reindex RAG document
+     * @request POST:/rag/documents/{id}/reindex
+     * @secure
+     */
+    documentsReindexCreate: (id: string, params: RequestParams = {}) =>
+      this.request<ModelRagDocument, Record<string, string>>({
+        path: `/rag/documents/${id}/reindex`,
+        method: "POST",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags rag
+     * @name SearchCreate
+     * @summary Semantic search RAG documents
+     * @request POST:/rag/search
+     * @secure
+     */
+    searchCreate: (
+      request: HandlerSearchRagRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<HandlerSearchRagResponse, Record<string, string>>({
+        path: `/rag/search`,
         method: "POST",
         body: request,
         secure: true,

@@ -9,13 +9,16 @@
     Eye,
     FileEdit,
     Plus,
+    Sparkles,
   } from 'lucide-svelte';
   import InlineConfirm from '../components/InlineConfirm.svelte';
+  import { api, getApiErrorMessage } from '../lib/api';
   import Badge from '../lib/components/ui/Badge.svelte';
   import Button from '../lib/components/ui/Button.svelte';
   import Card from '../lib/components/ui/Card.svelte';
   import Input from '../lib/components/ui/Input.svelte';
   import Label from '../lib/components/ui/Label.svelte';
+  import Modal from '../lib/components/ui/Modal.svelte';
   import Select from '../lib/components/ui/Select.svelte';
   import Textarea from '../lib/components/ui/Textarea.svelte';
   import {
@@ -78,6 +81,143 @@
           : 'Assessment published.';
     }
   }
+
+  let isSectionModalOpen = $state(false);
+  let newSectionName = $state('');
+  let newSectionWeight = $state(0);
+  let newSectionTopic = $state('');
+  let newSectionTargetQuestions = $state(10);
+  let isCreatingSection = $state(false);
+
+  function openSectionModal() {
+    newSectionName = `Section ${sections.length + 1}`;
+    newSectionWeight = remainingWeight > 0 ? remainingWeight : 0;
+    newSectionTopic = '';
+    newSectionTargetQuestions = 10;
+    isSectionModalOpen = true;
+  }
+
+  function closeSectionModal() {
+    if (isCreatingSection) return;
+    isSectionModalOpen = false;
+  }
+
+  async function handleCreateSection(e: SubmitEvent) {
+    e.preventDefault();
+    if (!assessment || isCreatingSection) return;
+    isCreatingSection = true;
+    try {
+      await assessmentStore.createSection(assessment.id, {
+        name: newSectionName.trim() || `Section ${sections.length + 1}`,
+        weight: Number(newSectionWeight) || 0,
+        topic: newSectionTopic.trim() || undefined,
+        targetQuestions: Number(newSectionTargetQuestions) || 10,
+      });
+      isSectionModalOpen = false;
+      statusMessage = 'Section added.';
+    } finally {
+      isCreatingSection = false;
+    }
+  }
+
+  const QUESTION_TYPE_OPTIONS = [
+    { value: 'single_choice', label: 'Single choice' },
+    { value: 'multiple_choice', label: 'Multiple choice' },
+    { value: 'short_answer', label: 'Short answer' },
+    { value: 'essay', label: 'Essay' },
+  ] as const;
+
+  let isAiModalOpen = $state(false);
+  let isGenerating = $state(false);
+  let aiError = $state('');
+
+  let aiCourseId = $state('');
+  let aiTitle = $state('');
+  let aiTopic = $state('');
+  let aiDescription = $state('');
+  let aiSectionTitle = $state('Bagian A');
+  let aiNumQuestions = $state(5);
+  let aiDifficulty = $state('medium');
+  let aiLanguage = $state('id');
+  let aiPoints = $state(1);
+  let aiTimeLimitMinutes = $state(30);
+  let aiQuestionTypes = $state<string[]>(['single_choice', 'multiple_choice']);
+  let aiSourceText = $state('');
+  let aiRagQuery = $state('');
+  let aiInstructions = $state('');
+
+  function openAiModal(sec?: {
+    name: string;
+    topic?: string;
+    targetQuestions?: number;
+  }) {
+    if (!assessment || sections.length === 0) return;
+    const targetSec = sec ?? sections[0];
+    aiCourseId = assessment.courseId || (courseStore.courses[0]?.id ?? '');
+    aiTitle = assessment.title || '';
+    aiDescription = assessment.description || '';
+    aiTimeLimitMinutes = assessment.durationMinutes || 30;
+    aiSectionTitle = targetSec?.name || 'Bagian A';
+    aiTopic = targetSec?.topic || '';
+    aiNumQuestions = targetSec?.targetQuestions || 5;
+    aiError = '';
+    isAiModalOpen = true;
+  }
+
+  function closeAiModal() {
+    if (isGenerating) return;
+    isAiModalOpen = false;
+  }
+
+  function toggleQuestionType(type: string) {
+    if (aiQuestionTypes.includes(type)) {
+      aiQuestionTypes = aiQuestionTypes.filter((t) => t !== type);
+    } else {
+      aiQuestionTypes = [...aiQuestionTypes, type];
+    }
+  }
+
+  async function handleGenerateAi(e: SubmitEvent) {
+    e.preventDefault();
+    if (isGenerating) return;
+    if (aiQuestionTypes.length === 0) {
+      aiError = 'Select at least one question type.';
+      return;
+    }
+
+    isGenerating = true;
+    aiError = '';
+    try {
+      const res = await api.assessments.generateCreate({
+        course_id: aiCourseId || undefined,
+        title: aiTitle.trim() || undefined,
+        topic: aiTopic.trim() || undefined,
+        description: aiDescription.trim() || undefined,
+        section_title: aiSectionTitle.trim() || undefined,
+        num_questions: Number(aiNumQuestions) || 5,
+        difficulty: aiDifficulty || undefined,
+        language: aiLanguage || undefined,
+        points: Number(aiPoints) || 1,
+        time_limit_minutes: Number(aiTimeLimitMinutes) || 30,
+        question_types: aiQuestionTypes,
+        source_text: aiSourceText.trim() || undefined,
+        rag_query: aiRagQuery.trim() || undefined,
+        instructions: aiInstructions.trim() || undefined,
+      });
+
+      await assessmentStore.loadAssessments();
+      const createdId = res.data.assessment?.id;
+      if (createdId) {
+        await ensureAssessmentTree(createdId);
+      }
+      isAiModalOpen = false;
+      statusMessage = 'Assessment & questions generated with AI.';
+    } catch (err) {
+      aiError = getApiErrorMessage(err, 'Failed to generate assessment.');
+    } finally {
+      isGenerating = false;
+    }
+  }
 </script>
 
 <section aria-labelledby="h-ad" class="mx-auto max-w-[840px]">
@@ -89,6 +229,19 @@
 
     {#if assessment}
       <div class="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={sections.length === 0}
+          title={sections.length === 0
+            ? 'Create a section first to generate questions with AI'
+            : 'Generate questions with AI'}
+          onclick={() => openAiModal()}
+        >
+          <Sparkles class="size-3.5" />
+          Generate with AI
+        </Button>
         <Button
           type="button"
           variant="outline"
@@ -170,9 +323,12 @@
                 value={assessment.title}
                 oninput={(e) => {
                   publishError = '';
-                  assessmentStore.updateAssessment(assessment.id, {
-                    title: e.currentTarget.value,
-                  });
+                  const nextTitle = e.currentTarget.value;
+                  if (nextTitle.trim().length > 0) {
+                    void assessmentStore.updateAssessment(assessment.id, {
+                      title: nextTitle,
+                    });
+                  }
                 }}
               />
             </div>
@@ -294,38 +450,37 @@
                   {formatNumber(idx + 1)}
                 </span>
 
-                <Input
-                  type="text"
-                  aria-label="Section name"
-                  placeholder="Section name"
-                  value={sec.name}
-                  oninput={(e) =>
-                    assessmentStore.updateSection(sec.id, {
-                      name: e.currentTarget.value,
-                    })}
-                />
+                <div class="min-w-0">
+                  <div class="truncate text-sm font-medium text-foreground">
+                    {sec.name}
+                  </div>
+                </div>
 
-                <Input
-                  type="number"
-                  aria-label="Weight percentage"
-                  placeholder="%"
-                  class="tabular-nums"
-                  value={sec.weight}
-                  oninput={(e) =>
-                    assessmentStore.updateSection(sec.id, {
-                      weight: Number(e.currentTarget.value) || 0,
-                    })}
-                />
+                <div class="text-right text-sm font-medium text-muted-foreground tabular-nums">
+                  {formatNumber(sec.weight)}%
+                </div>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onclick={() => onOpenQuestions(assessment.id, sec.id)}
-                >
-                  <span class="tabular-nums">{formatNumber(secQCount)} Qs</span>
-                  <ArrowRight class="size-3.5" />
-                </Button>
+                <div class="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    title="Generate questions with AI for this section"
+                    onclick={() => openAiModal(sec)}
+                  >
+                    <Sparkles class="size-3.5" />
+                    AI
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onclick={() => onOpenQuestions(assessment.id, sec.id)}
+                  >
+                    <span class="tabular-nums">{formatNumber(secQCount)} Qs</span>
+                    <ArrowRight class="size-3.5" />
+                  </Button>
+                </div>
 
                 <div class="flex items-center justify-end gap-1">
                   <Button
@@ -366,7 +521,7 @@
           variant="outline"
           size="sm"
           class="mt-3"
-          onclick={() => assessmentStore.createSection(assessment.id)}
+          onclick={openSectionModal}
         >
           <Plus class="size-3.5" />
           Add section
@@ -398,3 +553,272 @@
     </div>
   {/if}
 </section>
+
+<Modal
+  open={isSectionModalOpen}
+  title="Add Section"
+  description="Create a new section for this assessment."
+  onClose={closeSectionModal}
+>
+  <form class="flex flex-col gap-4" onsubmit={handleCreateSection}>
+    <div>
+      <Label for="new-sec-name">Section name</Label>
+      <Input
+        id="new-sec-name"
+        type="text"
+        placeholder="e.g. TWK – Tes Wawasan Kebangsaan"
+        bind:value={newSectionName}
+        disabled={isCreatingSection}
+      />
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <Label for="new-sec-weight">Weight (%)</Label>
+        <Input
+          id="new-sec-weight"
+          type="number"
+          min={0}
+          max={100}
+          class="tabular-nums"
+          bind:value={newSectionWeight}
+          disabled={isCreatingSection}
+        />
+      </div>
+      <div>
+        <Label for="new-sec-questions">Target questions</Label>
+        <Input
+          id="new-sec-questions"
+          type="number"
+          min={1}
+          max={100}
+          class="tabular-nums"
+          bind:value={newSectionTargetQuestions}
+          disabled={isCreatingSection}
+        />
+      </div>
+    </div>
+
+    <div>
+      <Label for="new-sec-topic">Topic (optional)</Label>
+      <Input
+        id="new-sec-topic"
+        type="text"
+        placeholder="e.g. Pancasila, UUD 1945, NKRI, Integritas"
+        bind:value={newSectionTopic}
+        disabled={isCreatingSection}
+      />
+    </div>
+
+    <div class="flex justify-end gap-2 border-t border-divider pt-3">
+      <Button
+        type="button"
+        variant="ghost"
+        onclick={closeSectionModal}
+        disabled={isCreatingSection}
+      >
+        Cancel
+      </Button>
+      <Button type="submit" variant="default" disabled={isCreatingSection}>
+        <Plus class="size-4" />
+        {isCreatingSection ? 'Adding...' : 'Add section'}
+      </Button>
+    </div>
+  </form>
+</Modal>
+
+<Modal
+  open={isAiModalOpen}
+  title="Generate Assessment with AI"
+  description="Create an assessment and generate questions automatically using AI."
+  onClose={closeAiModal}
+>
+  <form class="flex flex-col gap-4" onsubmit={handleGenerateAi}>
+    <div>
+      <Label for="ai-course">Course</Label>
+      <Select id="ai-course" bind:value={aiCourseId} disabled={isGenerating}>
+        {#each courseStore.courses as c (c.id)}
+          <option value={c.id}>{c.code} · {c.name}</option>
+        {/each}
+      </Select>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <Label for="ai-title">Title</Label>
+        <Input
+          id="ai-title"
+          type="text"
+          placeholder="e.g. Kuis Aljabar Linear"
+          bind:value={aiTitle}
+          disabled={isGenerating}
+        />
+      </div>
+      <div>
+        <Label for="ai-topic">Topic</Label>
+        <Input
+          id="ai-topic"
+          type="text"
+          placeholder="e.g. Operasi matriks dan determinan"
+          bind:value={aiTopic}
+          disabled={isGenerating}
+        />
+      </div>
+    </div>
+
+    <div>
+      <Label for="ai-description">Description</Label>
+      <Textarea
+        id="ai-description"
+        rows={2}
+        placeholder="e.g. Kuis otomatis dari Modul 1"
+        bind:value={aiDescription}
+        disabled={isGenerating}
+      />
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <Label for="ai-section-title">Section title</Label>
+        <Input
+          id="ai-section-title"
+          type="text"
+          placeholder="Bagian A"
+          bind:value={aiSectionTitle}
+          disabled={isGenerating}
+        />
+      </div>
+      <div>
+        <Label for="ai-num-questions">Number of questions</Label>
+        <Input
+          id="ai-num-questions"
+          type="number"
+          min={1}
+          max={50}
+          bind:value={aiNumQuestions}
+          disabled={isGenerating}
+        />
+      </div>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <Label for="ai-difficulty">Difficulty</Label>
+        <Select
+          id="ai-difficulty"
+          bind:value={aiDifficulty}
+          disabled={isGenerating}
+        >
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </Select>
+      </div>
+      <div>
+        <Label for="ai-language">Language</Label>
+        <Select
+          id="ai-language"
+          bind:value={aiLanguage}
+          disabled={isGenerating}
+        >
+          <option value="id">Indonesian (id)</option>
+          <option value="en">English (en)</option>
+        </Select>
+      </div>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <Label for="ai-points">Points per question</Label>
+        <Input
+          id="ai-points"
+          type="number"
+          min={1}
+          bind:value={aiPoints}
+          disabled={isGenerating}
+        />
+      </div>
+      <div>
+        <Label for="ai-time-limit">Time limit (minutes)</Label>
+        <Input
+          id="ai-time-limit"
+          type="number"
+          min={1}
+          bind:value={aiTimeLimitMinutes}
+          disabled={isGenerating}
+        />
+      </div>
+    </div>
+
+    <div>
+      <Label>Question types</Label>
+      <div class="mt-1.5 grid grid-cols-2 gap-2">
+        {#each QUESTION_TYPE_OPTIONS as opt (opt.value)}
+          <label
+            class="flex cursor-pointer items-center gap-2 rounded-[var(--radius-input)] border border-border px-3 py-2 text-sm"
+          >
+            <input
+              type="checkbox"
+              checked={aiQuestionTypes.includes(opt.value)}
+              onchange={() => toggleQuestionType(opt.value)}
+              disabled={isGenerating}
+            />
+            <span>{opt.label}</span>
+          </label>
+        {/each}
+      </div>
+    </div>
+
+    <div>
+      <Label for="ai-rag-query">RAG query (optional)</Label>
+      <Input
+        id="ai-rag-query"
+        type="text"
+        placeholder="e.g. matriks identitas dan determinan"
+        bind:value={aiRagQuery}
+        disabled={isGenerating}
+      />
+    </div>
+
+    <div>
+      <Label for="ai-source-text">Source text (optional)</Label>
+      <Textarea
+        id="ai-source-text"
+        rows={3}
+        placeholder="Paste reference material here..."
+        bind:value={aiSourceText}
+        disabled={isGenerating}
+      />
+    </div>
+
+    <div>
+      <Label for="ai-instructions">Instructions (optional)</Label>
+      <Textarea
+        id="ai-instructions"
+        rows={2}
+        placeholder="Additional instructions for AI..."
+        bind:value={aiInstructions}
+        disabled={isGenerating}
+      />
+    </div>
+
+    {#if aiError}
+      <p class="text-sm text-destructive" role="alert">{aiError}</p>
+    {/if}
+
+    <div class="flex justify-end gap-2 border-t border-divider pt-3">
+      <Button
+        type="button"
+        variant="ghost"
+        onclick={closeAiModal}
+        disabled={isGenerating}
+      >
+        Cancel
+      </Button>
+      <Button type="submit" variant="default" disabled={isGenerating}>
+        <Sparkles class="size-4" />
+        {isGenerating ? 'Generating...' : 'Generate'}
+      </Button>
+    </div>
+  </form>
+</Modal>

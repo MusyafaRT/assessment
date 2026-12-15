@@ -20,18 +20,26 @@ func NewSectionHandler(s *service.SectionService) *SectionHandler {
 
 // CreateSectionRequest payload pembuatan section.
 type CreateSectionRequest struct {
-	Title            string  `json:"title" binding:"required" example:"Bagian A"`
-	Description      *string `json:"description"`
-	Position         *int    `json:"position" example:"1"`
-	TimeLimitMinutes *int    `json:"time_limit_minutes"`
+	Title             string   `json:"title" binding:"required" example:"Bagian A"`
+	Description       *string  `json:"description"`
+	Position          *int     `json:"position" example:"1"`
+	TimeLimitMinutes  *int     `json:"time_limit_minutes"`
+	Weight            *float64 `json:"weight"`
+	TargetQuestions   *int     `json:"target_questions"`
+	PointsPerQuestion *float64 `json:"points_per_question"`
+	Topic             *string  `json:"topic"`
 }
 
 // UpdateSectionRequest payload pembaruan section; nil = biarkan.
 type UpdateSectionRequest struct {
-	Title            *string `json:"title" binding:"omitempty,min=1"`
-	Description      *string `json:"description"`
-	Position         *int    `json:"position"`
-	TimeLimitMinutes *int    `json:"time_limit_minutes"`
+	Title             *string  `json:"title" binding:"omitempty,min=1"`
+	Description       *string  `json:"description"`
+	Position          *int     `json:"position"`
+	TimeLimitMinutes  *int     `json:"time_limit_minutes"`
+	Weight            *float64 `json:"weight"`
+	TargetQuestions   *int     `json:"target_questions"`
+	PointsPerQuestion *float64 `json:"points_per_question"`
+	Topic             *string  `json:"topic"`
 }
 
 // Create membuat section dalam satu assessment (draft only).
@@ -52,7 +60,8 @@ func (h *SectionHandler) Create(c *gin.Context) {
 		return
 	}
 	s, err := h.service.Create(c.Request.Context(), c.Param("id"),
-		req.Title, req.Description, req.Position, req.TimeLimitMinutes)
+		req.Title, req.Description, req.Position, req.TimeLimitMinutes,
+		req.Weight, req.TargetQuestions, req.PointsPerQuestion, req.Topic)
 	if err != nil {
 		respondError(c, err)
 		return
@@ -114,6 +123,8 @@ func (h *SectionHandler) Update(c *gin.Context) {
 	s, err := h.service.Update(c.Request.Context(), c.Param("id"), repository.SectionUpdate{
 		Title: req.Title, Description: req.Description,
 		Position: req.Position, TimeLimitMinutes: req.TimeLimitMinutes,
+		Weight: req.Weight, TargetQuestions: req.TargetQuestions,
+		PointsPerQuestion: req.PointsPerQuestion, Topic: req.Topic,
 	})
 	if err != nil {
 		respondError(c, err)

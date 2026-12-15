@@ -64,7 +64,15 @@ export interface AssessmentState {
   ) => Promise<{ ok: boolean; error?: string }>;
   deleteAssessment: (id: string) => Promise<void>;
   removeByCourse: (courseId: string) => string[];
-  createSection: (assessmentId: string) => Promise<SectionItem | undefined>;
+  createSection: (
+    assessmentId: string,
+    input?: {
+      name?: string;
+      weight?: number;
+      topic?: string;
+      targetQuestions?: number;
+    }
+  ) => Promise<SectionItem | undefined>;
   updateSection: (
     id: string,
     patch: Partial<Omit<SectionItem, 'id' | 'assessmentId'>>
@@ -199,7 +207,15 @@ export const useAssessmentStore = createStore<AssessmentState>((set, get) => ({
       const mapped = mapAssessment(res.data);
       set((state) => ({
         assessments: state.assessments.map((a) =>
-          a.id === id ? { ...a, ...patch, ...mapped } : a
+          a.id === id
+            ? {
+                ...a,
+                ...mapped,
+                openAt: a.openAt,
+                closeAt: a.closeAt,
+                ...patch,
+              }
+            : a
         ),
       }));
     } catch (err) {
@@ -269,17 +285,27 @@ export const useAssessmentStore = createStore<AssessmentState>((set, get) => ({
     return removedSectionIds;
   },
 
-  createSection: async (assessmentId) => {
+  createSection: async (assessmentId, input) => {
     set({ error: null });
     const existing = get().getSectionsByAssessment(assessmentId);
     const nextOrder =
       existing.length > 0 ? Math.max(...existing.map((s) => s.order)) + 1 : 1;
+    const title = input?.name?.trim() || `Section ${nextOrder}`;
     try {
       const res = await api.assessments.sectionsCreate(assessmentId, {
-        title: `Section ${nextOrder}`,
+        title,
         position: nextOrder,
       });
       const created = mapSection(res.data, assessmentId);
+      if (input?.weight !== undefined) {
+        created.weight = input.weight;
+      }
+      if (input?.topic !== undefined) {
+        created.topic = input.topic;
+      }
+      if (input?.targetQuestions !== undefined) {
+        created.targetQuestions = input.targetQuestions;
+      }
       set((state) => ({ sections: [...state.sections, created] }));
       return created;
     } catch (err) {

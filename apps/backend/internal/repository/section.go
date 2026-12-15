@@ -13,7 +13,7 @@ import (
 
 // SectionRepository mendefinisikan akses data untuk assessment_sections.
 type SectionRepository interface {
-	Create(ctx context.Context, assessmentID string, title string, description *string, position *int, timeLimitMinutes *int) (*model.Section, error)
+	Create(ctx context.Context, assessmentID string, title string, description *string, position *int, timeLimitMinutes *int, weight *float64, targetQuestions *int, pointsPerQuestion *float64, topic *string) (*model.Section, error)
 	FindByID(ctx context.Context, id string) (*model.Section, error)
 	ListByAssessment(ctx context.Context, assessmentID string) ([]model.Section, error)
 	Update(ctx context.Context, id string, in SectionUpdate) (*model.Section, error)
@@ -22,10 +22,14 @@ type SectionRepository interface {
 
 // SectionUpdate adalah field yang boleh diubah; nil = biarkan.
 type SectionUpdate struct {
-	Title            *string
-	Description      *string
-	Position         *int
-	TimeLimitMinutes *int
+	Title             *string
+	Description       *string
+	Position          *int
+	TimeLimitMinutes  *int
+	Weight            *float64
+	TargetQuestions   *int
+	PointsPerQuestion *float64
+	Topic             *string
 }
 
 type sectionRepository struct {
@@ -36,28 +40,29 @@ func NewSectionRepository(pool *pgxpool.Pool) SectionRepository {
 	return &sectionRepository{pool: pool}
 }
 
-const sectionColumns = `id::text, assessment_id::text, title, description, position, time_limit_minutes, created_at, updated_at`
+const sectionColumns = `id::text, assessment_id::text, title, description, position, time_limit_minutes, weight, target_questions, points_per_question, topic, created_at, updated_at`
 
 func scanSection(scan func(dest ...any) error) (*model.Section, error) {
 	s := &model.Section{}
 	err := scan(&s.ID, &s.AssessmentID, &s.Title, &s.Description, &s.Position,
-		&s.TimeLimitMinutes, &s.CreatedAt, &s.UpdatedAt)
+		&s.TimeLimitMinutes, &s.Weight, &s.TargetQuestions, &s.PointsPerQuestion, &s.Topic,
+		&s.CreatedAt, &s.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
 	return s, nil
 }
 
-func (r *sectionRepository) Create(ctx context.Context, assessmentID string, title string, description *string, position *int, timeLimitMinutes *int) (*model.Section, error) {
+func (r *sectionRepository) Create(ctx context.Context, assessmentID string, title string, description *string, position *int, timeLimitMinutes *int, weight *float64, targetQuestions *int, pointsPerQuestion *float64, topic *string) (*model.Section, error) {
 	s, err := scanSection(func(dest ...any) error {
 		return r.pool.QueryRow(ctx, `
-			INSERT INTO assessment_sections (assessment_id, title, description, position, time_limit_minutes)
+			INSERT INTO assessment_sections (assessment_id, title, description, position, time_limit_minutes, weight, target_questions, points_per_question, topic)
 			VALUES ($1::uuid, $2, $3,
 			        COALESCE($4, (SELECT COALESCE(MAX(position), 0) + 1
 			                      FROM assessment_sections WHERE assessment_id = $1::uuid)),
-			        $5)
+			        $5, COALESCE($6, 0), $7, $8, $9)
 			RETURNING `+sectionColumns,
-			assessmentID, title, description, position, timeLimitMinutes,
+			assessmentID, title, description, position, timeLimitMinutes, weight, targetQuestions, pointsPerQuestion, topic,
 		).Scan(dest...)
 	})
 	if err != nil {
@@ -107,14 +112,19 @@ func (r *sectionRepository) Update(ctx context.Context, id string, in SectionUpd
 	s, err := scanSection(func(dest ...any) error {
 		return r.pool.QueryRow(ctx, `
 			UPDATE assessment_sections SET
-				title              = COALESCE($2, title),
-				description        = COALESCE($3, description),
-				position           = COALESCE($4, position),
-				time_limit_minutes = COALESCE($5::int, time_limit_minutes),
-				updated_at         = now()
+				title               = COALESCE($2, title),
+				description         = COALESCE($3, description),
+				position            = COALESCE($4, position),
+				time_limit_minutes  = COALESCE($5::int, time_limit_minutes),
+				weight              = COALESCE($6::double precision, weight),
+				target_questions    = COALESCE($7::int, target_questions),
+				points_per_question = COALESCE($8::double precision, points_per_question),
+				topic               = COALESCE($9, topic),
+				updated_at          = now()
 			WHERE id = $1::uuid
 			RETURNING `+sectionColumns,
 			id, in.Title, in.Description, in.Position, in.TimeLimitMinutes,
+			in.Weight, in.TargetQuestions, in.PointsPerQuestion, in.Topic,
 		).Scan(dest...)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

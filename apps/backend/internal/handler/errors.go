@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"log"
 	"net/http"
 
 	"assessment/backend/internal/service"
@@ -23,6 +24,7 @@ func respondError(c *gin.Context, err error) {
 	case errors.Is(err, service.ErrServiceUnavailable):
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": err.Error()})
 	default:
+		log.Printf("ERROR %s %s: %v", c.Request.Method, c.Request.URL.Path, err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 	}
 }

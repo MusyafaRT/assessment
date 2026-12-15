@@ -9,6 +9,19 @@
  * ## SOURCE: https://github.com/acacode/swagger-typescript-api ##
  * ---------------------------------------------------------------
  */
+export var ModelRagSourceType;
+(function (ModelRagSourceType) {
+    ModelRagSourceType["RagSourceText"] = "text";
+    ModelRagSourceType["RagSourceMarkdown"] = "markdown";
+    ModelRagSourceType["RagSourcePDF"] = "pdf";
+})(ModelRagSourceType || (ModelRagSourceType = {}));
+export var ModelRagDocumentStatus;
+(function (ModelRagDocumentStatus) {
+    ModelRagDocumentStatus["RagStatusPending"] = "pending";
+    ModelRagDocumentStatus["RagStatusProcessing"] = "processing";
+    ModelRagDocumentStatus["RagStatusReady"] = "ready";
+    ModelRagDocumentStatus["RagStatusFailed"] = "failed";
+})(ModelRagDocumentStatus || (ModelRagDocumentStatus = {}));
 import axios from "axios";
 export var ContentType;
 (function (ContentType) {
@@ -142,6 +155,24 @@ export class Api extends HttpClient {
          */
         assessmentsCreate: (request, params = {}) => this.request({
             path: `/assessments`,
+            method: "POST",
+            body: request,
+            secure: true,
+            type: ContentType.Json,
+            format: "json",
+            ...params,
+        }),
+        /**
+         * @description Membuat assessment draft lengkap dari topik, teks materi, dan/atau semantic search RAG. Hanya instructor/admin. Memerlukan BE_OPENROUTER_API_KEY dan BE_OPENROUTER_MODEL.
+         *
+         * @tags ai
+         * @name GenerateCreate
+         * @summary Generate assessment & questions with AI
+         * @request POST:/assessments/generate
+         * @secure
+         */
+        generateCreate: (request, params = {}) => this.request({
+            path: `/assessments/generate`,
             method: "POST",
             body: request,
             secure: true,
@@ -662,6 +693,126 @@ export class Api extends HttpClient {
          */
         choicesCreate: (id, request, params = {}) => this.request({
             path: `/questions/${id}/choices`,
+            method: "POST",
+            body: request,
+            secure: true,
+            type: ContentType.Json,
+            format: "json",
+            ...params,
+        }),
+    };
+    rag = {
+        /**
+         * No description
+         *
+         * @tags rag
+         * @name DocumentsList
+         * @summary List RAG documents
+         * @request GET:/rag/documents
+         * @secure
+         */
+        documentsList: (query, params = {}) => this.request({
+            path: `/rag/documents`,
+            method: "GET",
+            query: query,
+            secure: true,
+            format: "json",
+            ...params,
+        }),
+        /**
+         * No description
+         *
+         * @tags rag
+         * @name DocumentsCreate
+         * @summary Upload and index one or more RAG documents
+         * @request POST:/rag/documents
+         * @secure
+         */
+        documentsCreate: (data, params = {}) => this.request({
+            path: `/rag/documents`,
+            method: "POST",
+            body: data,
+            secure: true,
+            type: ContentType.FormData,
+            format: "json",
+            ...params,
+        }),
+        /**
+         * No description
+         *
+         * @tags rag
+         * @name DocumentsTextCreate
+         * @summary Create and index RAG document from JSON text
+         * @request POST:/rag/documents/text
+         * @secure
+         */
+        documentsTextCreate: (request, params = {}) => this.request({
+            path: `/rag/documents/text`,
+            method: "POST",
+            body: request,
+            secure: true,
+            type: ContentType.Json,
+            format: "json",
+            ...params,
+        }),
+        /**
+         * No description
+         *
+         * @tags rag
+         * @name DocumentsDetail
+         * @summary Get RAG document
+         * @request GET:/rag/documents/{id}
+         * @secure
+         */
+        documentsDetail: (id, params = {}) => this.request({
+            path: `/rag/documents/${id}`,
+            method: "GET",
+            secure: true,
+            format: "json",
+            ...params,
+        }),
+        /**
+         * No description
+         *
+         * @tags rag
+         * @name DocumentsDelete
+         * @summary Delete RAG document
+         * @request DELETE:/rag/documents/{id}
+         * @secure
+         */
+        documentsDelete: (id, params = {}) => this.request({
+            path: `/rag/documents/${id}`,
+            method: "DELETE",
+            secure: true,
+            ...params,
+        }),
+        /**
+         * No description
+         *
+         * @tags rag
+         * @name DocumentsReindexCreate
+         * @summary Reindex RAG document
+         * @request POST:/rag/documents/{id}/reindex
+         * @secure
+         */
+        documentsReindexCreate: (id, params = {}) => this.request({
+            path: `/rag/documents/${id}/reindex`,
+            method: "POST",
+            secure: true,
+            format: "json",
+            ...params,
+        }),
+        /**
+         * No description
+         *
+         * @tags rag
+         * @name SearchCreate
+         * @summary Semantic search RAG documents
+         * @request POST:/rag/search
+         * @secure
+         */
+        searchCreate: (request, params = {}) => this.request({
+            path: `/rag/search`,
             method: "POST",
             body: request,
             secure: true,

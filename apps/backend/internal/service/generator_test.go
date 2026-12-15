@@ -37,7 +37,7 @@ type fakeGeneratorSections struct {
 	count int
 }
 
-func (f *fakeGeneratorSections) Create(_ context.Context, assessmentID, title string, _ *string, _ *int, _ *int) (*model.Section, error) {
+func (f *fakeGeneratorSections) Create(_ context.Context, assessmentID, title string, _ *string, _ *int, _ *int, _ *float64, _ *int, _ *float64, _ *string) (*model.Section, error) {
 	f.count++
 	return &model.Section{ID: "section-1", AssessmentID: assessmentID, Title: title}, nil
 }

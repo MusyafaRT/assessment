@@ -7,6 +7,7 @@
     Plus,
   } from 'lucide-svelte';
   import InlineConfirm from '../components/InlineConfirm.svelte';
+  import MarkdownMath from '../components/MarkdownMath.svelte';
   import Badge from '../lib/components/ui/Badge.svelte';
   import Button from '../lib/components/ui/Button.svelte';
   import Card from '../lib/components/ui/Card.svelte';
@@ -304,6 +305,16 @@
                 explanation: e.currentTarget.value,
               })}
           />
+          {#if question.explanation.trim()}
+            <div
+              class="mt-2 rounded-[var(--radius-chip)] border border-border bg-muted/40 px-3 py-2 text-sm text-foreground"
+            >
+              <div class="mb-1 text-[11px] font-medium text-muted-foreground">
+                Preview
+              </div>
+              <MarkdownMath text={question.explanation} />
+            </div>
+          {/if}
         </div>
       </div>
 
