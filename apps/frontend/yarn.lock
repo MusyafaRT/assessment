@@ -739,6 +739,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/dompurify@npm:^3.2.0":
+  version: 3.2.0
+  resolution: "@types/dompurify@npm:3.2.0"
+  dependencies:
+    dompurify: "npm:*"
+  checksum: 10c0/e83fec586ffbb1b43f7c8479f2a99c223814d240db912d53fb126aaeea52a4091deceeb75632b5d76004d88ef0fbf444984887b121dece6fa69f4172ed4b2b07
+  languageName: node
+  linkType: hard
+
 "@types/estree@npm:^1.0.6, @types/estree@npm:^1.0.8, @types/estree@npm:^1.0.9":
   version: 1.0.11
   resolution: "@types/estree@npm:1.0.11"
@@ -1336,7 +1345,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:^3.4.11":
+"dompurify@npm:*, dompurify@npm:^3.4.11, dompurify@npm:^3.5.1":
   version: 3.5.1
   resolution: "dompurify@npm:3.5.1"
   dependencies:
@@ -1778,11 +1787,13 @@ __metadata:
     "@tailwindcss/vite": "npm:^4.3.5"
     "@tanstack/svelte-query": "npm:^6.4.7"
     "@tanstack/svelte-table": "npm:^9.3.2"
+    "@types/dompurify": "npm:^3.2.0"
     "@types/katex": "npm:^0.16.8"
     "@types/node": "npm:^24.19.2"
     axios: "npm:^1.22.0"
     bits-ui: "npm:^2.22.0"
     clsx: "npm:^2.1.1"
+    dompurify: "npm:^3.5.1"
     eslint: "npm:^10.13.0"
     eslint-plugin-svelte: "npm:^3.24.1"
     globals: "npm:^17.13.0"
