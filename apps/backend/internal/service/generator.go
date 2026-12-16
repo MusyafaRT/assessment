@@ -232,12 +232,15 @@ func (s *GeneratorService) generateQuestions(ctx context.Context, in GenerateAss
 		for _, q := range batch {
 			avoidTexts = append(avoidTexts, q.Text)
 		}
-		remaining -= batchSize
+		remaining -= len(batch)
 	}
 	return all, nil
 }
 
-func generatedQuestionsResponseFormat() map[string]any {
+func generatedQuestionsResponseFormat(allowedTypes []string) map[string]any {
+	if len(allowedTypes) == 0 {
+		allowedTypes = []string{"single_choice", "multiple_choice", "short_answer", "essay"}
+	}
 	return map[string]any{
 		"type": "json_schema",
 		"json_schema": map[string]any{
@@ -257,7 +260,7 @@ func generatedQuestionsResponseFormat() map[string]any {
 							"properties": map[string]any{
 								"type": map[string]any{
 									"type": "string",
-									"enum": []string{"single_choice", "multiple_choice", "short_answer", "essay"},
+									"enum": allowedTypes,
 								},
 								"text":         map[string]any{"type": "string"},
 								"points":       map[string]any{"type": "number"},
@@ -296,7 +299,8 @@ func (s *GeneratorService) generateQuestionsBatch(ctx context.Context, in Genera
 		fmt.Sprintf("- Produce exactly %d distinct questions.", in.NumQuestions),
 		fmt.Sprintf("- Allowed question types: %s.", types),
 		fmt.Sprintf("- Set points to %g for every question.", in.Points),
-		"- single_choice must have 5 plausible choices (unless instructions specify otherwise) with exactly one correct choice.",
+		"- single_choice must have 5 plausible, distinct choices (unless instructions specify otherwise) with exactly one correct choice.",
+		"- Every choice in a question MUST have unique, non-empty content (never repeat identical choice text).",
 		"- multiple_choice must have 4-6 choices with at least one correct choice.",
 		"- short_answer and essay must NOT have choices; provide model_answer and explanation.",
 		"- explanation must clearly justify why the correct answer is right (required for every question).",
@@ -328,7 +332,7 @@ func (s *GeneratorService) generateQuestionsBatch(ctx context.Context, in Genera
 		{Role: ai.RoleUser, Content: userPrompt},
 	}, ai.CompleteOptions{
 		Temperature:    0.6,
-		ResponseFormat: generatedQuestionsResponseFormat(),
+		ResponseFormat: generatedQuestionsResponseFormat(in.QuestionTypes),
 	})
 	if err != nil {
 		if errors.Is(err, ai.ErrNotConfigured) {

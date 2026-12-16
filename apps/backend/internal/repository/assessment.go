@@ -115,7 +115,10 @@ func (r *assessmentRepository) FindByID(ctx context.Context, id string) (*model.
 
 func (r *assessmentRepository) List(ctx context.Context, f AssessmentFilter) ([]model.Assessment, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT `+assessmentColumns+` FROM assessments
+		SELECT `+assessmentColumns+`,
+			(SELECT COUNT(*) FROM assessment_sections s WHERE s.assessment_id = assessments.id) AS total_sections,
+			(SELECT COUNT(*) FROM questions q JOIN assessment_sections s ON s.id = q.section_id WHERE s.assessment_id = assessments.id) AS total_question
+		FROM assessments
 		WHERE ($1::assessment_status IS NULL OR status = $1)
 		  AND ($2::uuid IS NULL OR course_id = $2)
 		  AND ($3::uuid IS NULL OR lineage_id = $3)
@@ -129,10 +132,15 @@ func (r *assessmentRepository) List(ctx context.Context, f AssessmentFilter) ([]
 
 	out := []model.Assessment{}
 	for rows.Next() {
-		a, err := scanAssessment(rows.Scan)
+		var totalSections, totalQuestion int
+		a, err := scanAssessment(func(dest ...any) error {
+			return rows.Scan(append(dest, &totalSections, &totalQuestion)...)
+		})
 		if err != nil {
 			return nil, err
 		}
+		a.TotalSections = totalSections
+		a.TotalQuestion = totalQuestion
 		out = append(out, *a)
 	}
 	return out, rows.Err()

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 
 	"assessment/backend/internal/middleware"
@@ -11,11 +12,16 @@ import (
 
 // CourseHandler menangani endpoint courses.
 type CourseHandler struct {
-	service *service.CourseService
+	service  *service.CourseService
+	findRole func(ctx context.Context, userID string) (string, error)
 }
 
-func NewCourseHandler(s *service.CourseService) *CourseHandler {
-	return &CourseHandler{service: s}
+func NewCourseHandler(s *service.CourseService, findRole ...func(ctx context.Context, userID string) (string, error)) *CourseHandler {
+	h := &CourseHandler{service: s}
+	if len(findRole) > 0 {
+		h.findRole = findRole[0]
+	}
+	return h
 }
 
 // CreateCourseRequest payload pembuatan course.
@@ -28,6 +34,18 @@ type CreateCourseRequest struct {
 type UpdateCourseRequest struct {
 	Title       *string `json:"title" binding:"omitempty,min=1"`
 	Description *string `json:"description"`
+}
+
+func (h *CourseHandler) isPrivileged(c *gin.Context) bool {
+	if h.findRole == nil {
+		return true
+	}
+	userID, ok := middleware.UserIDFromContext(c)
+	if !ok {
+		return false
+	}
+	role, err := h.findRole(c.Request.Context(), userID)
+	return err == nil && (role == "instructor" || role == "admin")
 }
 
 // Create membuat course baru.
@@ -64,11 +82,21 @@ func (h *CourseHandler) Create(c *gin.Context) {
 //	@Tags		courses
 //	@Security	BearerAuth
 //	@Produce	json
+//	@Param		user_id	query	string	false	"Filter by user ID"
 //	@Success	200	{array}	model.Course
 //	@Failure	500	{object}	map[string]string
 //	@Router		/courses [get]
 func (h *CourseHandler) List(c *gin.Context) {
-	courses, err := h.service.List(c.Request.Context())
+	var userID *string
+	if v := c.Query("user_id"); v != "" {
+		userID = &v
+	}
+	if !h.isPrivileged(c) {
+		if uid, ok := middleware.UserIDFromContext(c); ok {
+			userID = &uid
+		}
+	}
+	courses, err := h.service.List(c.Request.Context(), userID)
 	if err != nil {
 		respondError(c, err)
 		return
@@ -86,7 +114,19 @@ func (h *CourseHandler) List(c *gin.Context) {
 //	@Failure	404	{object}	map[string]string
 //	@Router		/courses/{id} [get]
 func (h *CourseHandler) Get(c *gin.Context) {
-	course, err := h.service.Get(c.Request.Context(), c.Param("id"))
+	courseID := c.Param("id")
+	if !h.isPrivileged(c) {
+		uid, ok := middleware.UserIDFromContext(c)
+		if !ok {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			return
+		}
+		if _, err := h.service.GetUser(c.Request.Context(), courseID, uid); err != nil {
+			c.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			return
+		}
+	}
+	course, err := h.service.Get(c.Request.Context(), courseID)
 	if err != nil {
 		respondError(c, err)
 		return
@@ -130,6 +170,94 @@ func (h *CourseHandler) Update(c *gin.Context) {
 //	@Router		/courses/{id} [delete]
 func (h *CourseHandler) Delete(c *gin.Context) {
 	if err := h.service.Delete(c.Request.Context(), c.Param("id")); err != nil {
+		respondError(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+// AddCourseUserRequest payload penambahan akses user ke course.
+type AddCourseUserRequest struct {
+	UserID string `json:"user_id" binding:"required"`
+}
+
+// AddUser menambahkan user ke course.
+//
+//	@Summary	Add user to course
+//	@Tags		courses
+//	@Security	BearerAuth
+//	@Accept		json
+//	@Produce	json
+//	@Param		id		path		string					true	"Course ID"
+//	@Param		request	body		AddCourseUserRequest	true	"User ID"
+//	@Success	201		{object}	model.CourseUser
+//	@Failure	400		{object}	map[string]string
+//	@Failure	409		{object}	map[string]string
+//	@Router		/courses/{id}/users [post]
+func (h *CourseHandler) AddUser(c *gin.Context) {
+	var req AddCourseUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	cu, err := h.service.AddUser(c.Request.Context(), c.Param("id"), req.UserID)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	c.JSON(http.StatusCreated, cu)
+}
+
+// ListUsers mengembalikan daftar user yang memiliki akses ke course.
+//
+//	@Summary	List course users
+//	@Tags		courses
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Param		id	path		string	true	"Course ID"
+//	@Success	200	{array}		model.CourseUser
+//	@Router		/courses/{id}/users [get]
+func (h *CourseHandler) ListUsers(c *gin.Context) {
+	users, err := h.service.ListUsers(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, users)
+}
+
+// GetUser mengembalikan detail akses user pada course.
+//
+//	@Summary	Get course user
+//	@Tags		courses
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Param		id		path		string	true	"Course ID"
+//	@Param		userId	path		string	true	"User ID"
+//	@Success	200		{object}	model.CourseUser
+//	@Failure	404		{object}	map[string]string
+//	@Router		/courses/{id}/users/{userId} [get]
+func (h *CourseHandler) GetUser(c *gin.Context) {
+	cu, err := h.service.GetUser(c.Request.Context(), c.Param("id"), c.Param("userId"))
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, cu)
+}
+
+// RemoveUser menghapus akses user dari course.
+//
+//	@Summary	Remove user from course
+//	@Tags		courses
+//	@Security	BearerAuth
+//	@Param		id		path	string	true	"Course ID"
+//	@Param		userId	path	string	true	"User ID"
+//	@Success	204
+//	@Failure	404	{object}	map[string]string
+//	@Router		/courses/{id}/users/{userId} [delete]
+func (h *CourseHandler) RemoveUser(c *gin.Context) {
+	if err := h.service.RemoveUser(c.Request.Context(), c.Param("id"), c.Param("userId")); err != nil {
 		respondError(c, err)
 		return
 	}

@@ -7,8 +7,12 @@
     FileText,
     Plus,
     Search,
+    Trash2,
+    Users,
   } from 'lucide-svelte';
+  import type { ModelCourseUser } from '../api/api';
   import InlineConfirm from '../components/InlineConfirm.svelte';
+  import { api, getApiErrorMessage } from '../lib/api';
   import Badge from '../lib/components/ui/Badge.svelte';
   import Button from '../lib/components/ui/Button.svelte';
   import Card from '../lib/components/ui/Card.svelte';
@@ -50,6 +54,71 @@
 
   let codeInputEl: HTMLInputElement | undefined = $state();
   let nameInputEl: HTMLInputElement | undefined = $state();
+
+  let usersModalOpen = $state(false);
+  let usersCourse = $state<CourseItem | null>(null);
+  let courseUsers = $state<ModelCourseUser[]>([]);
+  let usersLoading = $state(false);
+  let newUserId = $state('');
+  let usersError = $state('');
+
+  async function openUsersModal(course: CourseItem) {
+    usersCourse = course;
+    usersModalOpen = true;
+    newUserId = '';
+    usersError = '';
+    usersLoading = true;
+    try {
+      const res = await api.courses.usersList(course.id);
+      courseUsers = res.data ?? [];
+    } catch (err) {
+      usersError = getApiErrorMessage(err, 'Failed to load course users.');
+      courseUsers = [];
+    } finally {
+      usersLoading = false;
+    }
+  }
+
+  function closeUsersModal() {
+    usersModalOpen = false;
+    usersCourse = null;
+    courseUsers = [];
+    newUserId = '';
+    usersError = '';
+  }
+
+  async function handleAddCourseUser(e: SubmitEvent) {
+    e.preventDefault();
+    if (!usersCourse) return;
+    const trimmed = newUserId.trim();
+    if (!trimmed) {
+      usersError = 'Enter a user ID.';
+      return;
+    }
+    usersError = '';
+    try {
+      const res = await api.courses.usersCreate(usersCourse.id, {
+        user_id: trimmed,
+      });
+      if (res.data) {
+        courseUsers = [res.data, ...courseUsers];
+      }
+      newUserId = '';
+    } catch (err) {
+      usersError = getApiErrorMessage(err, 'Failed to add user.');
+    }
+  }
+
+  async function handleRemoveCourseUser(userId: string) {
+    if (!usersCourse) return;
+    usersError = '';
+    try {
+      await api.courses.usersDelete(usersCourse.id, userId);
+      courseUsers = courseUsers.filter((u) => u.user_id !== userId);
+    } catch (err) {
+      usersError = getApiErrorMessage(err, 'Failed to remove user.');
+    }
+  }
 
   const filteredCourses = $derived.by(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -282,6 +351,15 @@
                   type="button"
                   variant="ghost"
                   size="sm"
+                  onclick={() => openUsersModal(course)}
+                >
+                  <Users class="size-3.5" />
+                  Users
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
                   onclick={() => onOpenDocuments(course.id)}
                 >
                   <FileText class="size-3.5" />
@@ -397,6 +475,15 @@
                 <td
                   class="px-4 py-3 text-right align-middle whitespace-nowrap"
                 >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onclick={() => openUsersModal(course)}
+                  >
+                    <Users class="size-3.5" />
+                    Users
+                  </Button>
                   <Button
                     type="button"
                     variant="ghost"
@@ -537,4 +624,62 @@
       </Button>
     </div>
   </form>
+</Modal>
+
+<Modal
+  open={usersModalOpen}
+  onClose={closeUsersModal}
+  title={usersCourse ? `Course Users — ${usersCourse.name}` : 'Course Users'}
+  description="Manage which users can access this course."
+>
+  <form onsubmit={handleAddCourseUser} class="flex items-end gap-2">
+    <div class="flex-1">
+      <Label for="cu-user-id">User ID</Label>
+      <Input
+        id="cu-user-id"
+        type="text"
+        placeholder="UUID of user"
+        bind:value={newUserId}
+      />
+    </div>
+    <Button type="submit" variant="default">
+      <Plus class="size-4" />
+      Add user
+    </Button>
+  </form>
+
+  {#if usersError}
+    <p class="mt-2 text-xs text-destructive" role="alert">{usersError}</p>
+  {/if}
+
+  <div class="mt-4 max-h-60 overflow-y-auto border-t border-divider pt-3">
+    {#if usersLoading}
+      <p class="text-sm text-muted-foreground">Loading users...</p>
+    {:else if courseUsers.length === 0}
+      <p class="text-sm text-muted-foreground">No users assigned to this course yet.</p>
+    {:else}
+      <ul class="flex flex-col gap-2">
+        {#each courseUsers as item (item.user_id)}
+          <li class="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm">
+            <span class="font-mono text-xs text-foreground">{item.user_id}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label={`Remove ${item.user_id}`}
+              onclick={() => item.user_id && handleRemoveCourseUser(item.user_id)}
+            >
+              <Trash2 class="size-3.5 text-destructive" />
+            </Button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+
+  <div class="mt-6 flex justify-end border-t border-divider pt-4">
+    <Button type="button" variant="ghost" onclick={closeUsersModal}>
+      Close
+    </Button>
+  </div>
 </Modal>

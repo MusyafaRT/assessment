@@ -7,8 +7,8 @@
   import CourseScreen from './screens/CourseScreen.svelte';
   import LoginScreen from './screens/LoginScreen.svelte';
   import QuestionDetailScreen from './screens/QuestionDetailScreen.svelte';
-  import RagDocumentScreen from './screens/RagDocumentScreen.svelte';
   import QuestionsScreen from './screens/QuestionsScreen.svelte';
+  import RagDocumentScreen from './screens/RagDocumentScreen.svelte';
   import WorksheetScreen from './screens/WorksheetScreen.svelte';
   import {
     assessmentStore,

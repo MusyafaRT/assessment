@@ -23,6 +23,10 @@ export enum ModelRagDocumentStatus {
   RagStatusFailed = "failed",
 }
 
+export interface HandlerAddCourseUserRequest {
+  user_id: string;
+}
+
 export interface HandlerBatchUploadRagItemError {
   error?: string;
   file_name?: string;
@@ -95,14 +99,19 @@ export interface HandlerCreateRagDocumentRequest {
 
 export interface HandlerCreateSectionRequest {
   description?: string;
+  points_per_question?: number;
   /** @example 1 */
   position?: number;
+  target_questions?: number;
   time_limit_minutes?: number;
   /** @example "Bagian A" */
   title: string;
+  topic?: string;
+  weight?: number;
 }
 
 export interface HandlerGenerateAssessmentRequest {
+  assessment_id?: string;
   /** @example "550e8400-e29b-41d4-a716-446655440000" */
   course_id?: string;
   /** @example "Kuis otomatis dari Modul 1" */
@@ -121,6 +130,7 @@ export interface HandlerGenerateAssessmentRequest {
   question_types?: string[];
   /** @example "matriks identitas dan determinan" */
   rag_query?: string;
+  section_id?: string;
   /** @example "Bagian A" */
   section_title?: string;
   /** @example "Matriks adalah susunan bilangan berbentuk persegi panjang..." */
@@ -240,10 +250,14 @@ export interface HandlerUpdateQuestionRequest {
 
 export interface HandlerUpdateSectionRequest {
   description?: string;
+  points_per_question?: number;
   position?: number;
+  target_questions?: number;
   time_limit_minutes?: number;
   /** @minLength 1 */
   title?: string;
+  topic?: string;
+  weight?: number;
 }
 
 export interface ModelAnswerView {
@@ -277,6 +291,8 @@ export interface ModelAssessment {
   status?: string;
   time_limit_minutes?: number;
   title?: string;
+  total_question?: number;
+  total_sections?: number;
   updated_at?: string;
   version?: number;
 }
@@ -365,6 +381,12 @@ export interface ModelCourse {
   updated_at?: string;
 }
 
+export interface ModelCourseUser {
+  course_id?: string;
+  created_at?: string;
+  user_id?: string;
+}
+
 export interface ModelQuestion {
   created_at?: string;
   explanation_answer?: string;
@@ -436,10 +458,14 @@ export interface ModelSection {
   created_at?: string;
   description?: string;
   id?: string;
+  points_per_question?: number;
   position?: number;
+  target_questions?: number;
   time_limit_minutes?: number;
   title?: string;
+  topic?: string;
   updated_at?: string;
+  weight?: number;
 }
 
 export interface ModelUser {
@@ -1195,6 +1221,83 @@ export class Api<
         secure: true,
         type: ContentType.Json,
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags courses
+     * @name UsersList
+     * @summary List course users
+     * @request GET:/courses/{id}/users
+     * @secure
+     */
+    usersList: (id: string, params: RequestParams = {}) =>
+      this.request<ModelCourseUser[], any>({
+        path: `/courses/${id}/users`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags courses
+     * @name UsersCreate
+     * @summary Add user to course
+     * @request POST:/courses/{id}/users
+     * @secure
+     */
+    usersCreate: (
+      id: string,
+      request: HandlerAddCourseUserRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<ModelCourseUser, Record<string, string>>({
+        path: `/courses/${id}/users`,
+        method: "POST",
+        body: request,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags courses
+     * @name UsersDetail
+     * @summary Get course user
+     * @request GET:/courses/{id}/users/{userId}
+     * @secure
+     */
+    usersDetail: (id: string, userId: string, params: RequestParams = {}) =>
+      this.request<ModelCourseUser, Record<string, string>>({
+        path: `/courses/${id}/users/${userId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags courses
+     * @name UsersDelete
+     * @summary Remove user from course
+     * @request DELETE:/courses/{id}/users/{userId}
+     * @secure
+     */
+    usersDelete: (id: string, userId: string, params: RequestParams = {}) =>
+      this.request<void, Record<string, string>>({
+        path: `/courses/${id}/users/${userId}`,
+        method: "DELETE",
+        secure: true,
         ...params,
       }),
   };

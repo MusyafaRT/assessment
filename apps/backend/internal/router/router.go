@@ -84,7 +84,7 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 
 	// ===== Handler =====
 	userHandler := handler.NewUserHandler(userService, cfg)
-	courseHandler := handler.NewCourseHandler(courseService)
+	courseHandler := handler.NewCourseHandler(courseService, userRepo.FindRole)
 	assessmentHandler := handler.NewAssessmentHandler(assessmentService, userRepo.FindRole)
 	sectionHandler := handler.NewSectionHandler(sectionService)
 	questionHandler := handler.NewQuestionHandler(questionService)
@@ -117,12 +117,16 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 		{
 			coursesRead.GET("", courseHandler.List)
 			coursesRead.GET("/:id", courseHandler.Get)
+			coursesRead.GET("/:id/users", courseHandler.ListUsers)
+			coursesRead.GET("/:id/users/:userId", courseHandler.GetUser)
 		}
 		courses := api.Group("/courses", auth, instructorOnly)
 		{
 			courses.POST("", courseHandler.Create)
 			courses.PATCH("/:id", courseHandler.Update)
 			courses.DELETE("/:id", courseHandler.Delete)
+			courses.POST("/:id/users", courseHandler.AddUser)
+			courses.DELETE("/:id/users/:userId", courseHandler.RemoveUser)
 		}
 
 		// ===== Assessments (read: semua user login [non-instructor hanya published], write: instructor/admin) =====

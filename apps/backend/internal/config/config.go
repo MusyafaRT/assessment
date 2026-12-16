@@ -122,7 +122,7 @@ func Load(env string) (*Config, error) {
 		return nil, fmt.Errorf("BE_OPENROUTER_MAX_TOKENS harus > 0")
 	}
 
-	liteLLMMaxTokens, err := getInt("BE_LITELLM_MAX_TOKENS", openRouterMaxTokens)
+	liteLLMMaxTokens, err := getInt("BE_LITELLM_MAX_TOKENS", 12288)
 	if err != nil {
 		return nil, fmt.Errorf("BE_LITELLM_MAX_TOKENS: %w", err)
 	}

@@ -34,8 +34,8 @@ func (s *CourseService) Get(ctx context.Context, id string) (*model.Course, erro
 	return c, nil
 }
 
-func (s *CourseService) List(ctx context.Context) ([]model.Course, error) {
-	return s.repo.List(ctx)
+func (s *CourseService) List(ctx context.Context, userID *string) ([]model.Course, error) {
+	return s.repo.List(ctx, userID)
 }
 
 func (s *CourseService) Update(ctx context.Context, id string, title, description *string) (*model.Course, error) {
@@ -48,6 +48,34 @@ func (s *CourseService) Update(ctx context.Context, id string, title, descriptio
 
 func (s *CourseService) Delete(ctx context.Context, id string) error {
 	return mapRepoErr(s.repo.Delete(ctx, id), "delete course")
+}
+
+func (s *CourseService) AddUser(ctx context.Context, courseID, userID string) (*model.CourseUser, error) {
+	cu, err := s.repo.AddUser(ctx, courseID, userID)
+	if err != nil {
+		return nil, mapRepoErr(err, "add course user")
+	}
+	return cu, nil
+}
+
+func (s *CourseService) ListUsers(ctx context.Context, courseID string) ([]model.CourseUser, error) {
+	users, err := s.repo.ListUsers(ctx, courseID)
+	if err != nil {
+		return nil, mapRepoErr(err, "list course users")
+	}
+	return users, nil
+}
+
+func (s *CourseService) GetUser(ctx context.Context, courseID, userID string) (*model.CourseUser, error) {
+	cu, err := s.repo.GetUser(ctx, courseID, userID)
+	if err != nil {
+		return nil, mapRepoErr(err, "get course user")
+	}
+	return cu, nil
+}
+
+func (s *CourseService) RemoveUser(ctx context.Context, courseID, userID string) error {
+	return mapRepoErr(s.repo.RemoveUser(ctx, courseID, userID), "remove course user")
 }
 
 // mapRepoErr menerjemahkan error repository ke error semantik service.

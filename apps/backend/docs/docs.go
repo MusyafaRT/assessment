@@ -1182,6 +1182,193 @@ const docTemplate = `{
                 }
             }
         },
+        "/courses/{id}/users": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "List course users",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Course ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/model.CourseUser"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Add user to course",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Course ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "User ID",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.AddCourseUserRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/model.CourseUser"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/{id}/users/{userId}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Get course user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Course ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "userId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/model.CourseUser"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Remove user from course",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Course ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "userId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/health": {
             "get": {
                 "description": "Check service health status",
@@ -1953,6 +2140,17 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "handler.AddCourseUserRequest": {
+            "type": "object",
+            "required": [
+                "user_id"
+            ],
+            "properties": {
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
         "handler.BatchUploadRagItemError": {
             "type": "object",
             "properties": {
@@ -2136,9 +2334,15 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "points_per_question": {
+                    "type": "number"
+                },
                 "position": {
                     "type": "integer",
                     "example": 1
+                },
+                "target_questions": {
+                    "type": "integer"
                 },
                 "time_limit_minutes": {
                     "type": "integer"
@@ -2146,12 +2350,21 @@ const docTemplate = `{
                 "title": {
                     "type": "string",
                     "example": "Bagian A"
+                },
+                "topic": {
+                    "type": "string"
+                },
+                "weight": {
+                    "type": "number"
                 }
             }
         },
         "handler.GenerateAssessmentRequest": {
             "type": "object",
             "properties": {
+                "assessment_id": {
+                    "type": "string"
+                },
                 "course_id": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
@@ -2198,6 +2411,9 @@ const docTemplate = `{
                 "rag_query": {
                     "type": "string",
                     "example": "matriks identitas dan determinan"
+                },
+                "section_id": {
+                    "type": "string"
                 },
                 "section_title": {
                     "type": "string",
@@ -2473,7 +2689,13 @@ const docTemplate = `{
                 "description": {
                     "type": "string"
                 },
+                "points_per_question": {
+                    "type": "number"
+                },
                 "position": {
+                    "type": "integer"
+                },
+                "target_questions": {
                     "type": "integer"
                 },
                 "time_limit_minutes": {
@@ -2482,6 +2704,12 @@ const docTemplate = `{
                 "title": {
                     "type": "string",
                     "minLength": 1
+                },
+                "topic": {
+                    "type": "string"
+                },
+                "weight": {
+                    "type": "number"
                 }
             }
         },
@@ -2562,6 +2790,12 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
+                },
+                "total_question": {
+                    "type": "integer"
+                },
+                "total_sections": {
+                    "type": "integer"
                 },
                 "updated_at": {
                     "type": "string"
@@ -2803,6 +3037,20 @@ const docTemplate = `{
                 }
             }
         },
+        "model.CourseUser": {
+            "type": "object",
+            "properties": {
+                "course_id": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                }
+            }
+        },
         "model.Question": {
             "type": "object",
             "properties": {
@@ -3025,7 +3273,13 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "points_per_question": {
+                    "type": "number"
+                },
                 "position": {
+                    "type": "integer"
+                },
+                "target_questions": {
                     "type": "integer"
                 },
                 "time_limit_minutes": {
@@ -3034,8 +3288,14 @@ const docTemplate = `{
                 "title": {
                     "type": "string"
                 },
+                "topic": {
+                    "type": "string"
+                },
                 "updated_at": {
                     "type": "string"
+                },
+                "weight": {
+                    "type": "number"
                 }
             }
         },

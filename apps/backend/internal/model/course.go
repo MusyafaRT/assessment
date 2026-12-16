@@ -11,3 +11,10 @@ type Course struct {
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
+
+// CourseUser merepresentasikan akses user terhadap course tertentu.
+type CourseUser struct {
+	CourseID  string    `json:"course_id"`
+	UserID    string    `json:"user_id"`
+	CreatedAt time.Time `json:"created_at"`
+}

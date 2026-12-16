@@ -599,6 +599,71 @@ export class Api extends HttpClient {
             format: "json",
             ...params,
         }),
+        /**
+         * No description
+         *
+         * @tags courses
+         * @name UsersList
+         * @summary List course users
+         * @request GET:/courses/{id}/users
+         * @secure
+         */
+        usersList: (id, params = {}) => this.request({
+            path: `/courses/${id}/users`,
+            method: "GET",
+            secure: true,
+            format: "json",
+            ...params,
+        }),
+        /**
+         * No description
+         *
+         * @tags courses
+         * @name UsersCreate
+         * @summary Add user to course
+         * @request POST:/courses/{id}/users
+         * @secure
+         */
+        usersCreate: (id, request, params = {}) => this.request({
+            path: `/courses/${id}/users`,
+            method: "POST",
+            body: request,
+            secure: true,
+            type: ContentType.Json,
+            format: "json",
+            ...params,
+        }),
+        /**
+         * No description
+         *
+         * @tags courses
+         * @name UsersDetail
+         * @summary Get course user
+         * @request GET:/courses/{id}/users/{userId}
+         * @secure
+         */
+        usersDetail: (id, userId, params = {}) => this.request({
+            path: `/courses/${id}/users/${userId}`,
+            method: "GET",
+            secure: true,
+            format: "json",
+            ...params,
+        }),
+        /**
+         * No description
+         *
+         * @tags courses
+         * @name UsersDelete
+         * @summary Remove user from course
+         * @request DELETE:/courses/{id}/users/{userId}
+         * @secure
+         */
+        usersDelete: (id, userId, params = {}) => this.request({
+            path: `/courses/${id}/users/${userId}`,
+            method: "DELETE",
+            secure: true,
+            ...params,
+        }),
     };
     health = {
         /**

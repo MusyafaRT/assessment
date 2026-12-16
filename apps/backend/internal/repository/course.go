@@ -15,9 +15,13 @@ import (
 type CourseRepository interface {
 	Create(ctx context.Context, title string, description *string, createdBy string) (*model.Course, error)
 	FindByID(ctx context.Context, id string) (*model.Course, error)
-	List(ctx context.Context) ([]model.Course, error)
+	List(ctx context.Context, userID *string) ([]model.Course, error)
 	Update(ctx context.Context, id string, title *string, description *string) (*model.Course, error)
 	Delete(ctx context.Context, id string) error
+	AddUser(ctx context.Context, courseID, userID string) (*model.CourseUser, error)
+	ListUsers(ctx context.Context, courseID string) ([]model.CourseUser, error)
+	GetUser(ctx context.Context, courseID, userID string) (*model.CourseUser, error)
+	RemoveUser(ctx context.Context, courseID, userID string) error
 }
 
 type courseRepository struct {
@@ -59,9 +63,16 @@ func (r *courseRepository) FindByID(ctx context.Context, id string) (*model.Cour
 	return c, nil
 }
 
-func (r *courseRepository) List(ctx context.Context) ([]model.Course, error) {
+func (r *courseRepository) List(ctx context.Context, userID *string) ([]model.Course, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT `+courseColumns+` FROM courses ORDER BY created_at DESC`)
+		SELECT `+courseColumns+` FROM courses
+		WHERE ($1::uuid IS NULL OR EXISTS (
+			SELECT 1 FROM course_users cu
+			WHERE cu.course_id = courses.id AND cu.user_id = $1::uuid
+		))
+		ORDER BY created_at DESC`,
+		userID,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("list courses: %w", err)
 	}
@@ -102,6 +113,76 @@ func (r *courseRepository) Delete(ctx context.Context, id string) error {
 	ct, err := r.pool.Exec(ctx, `DELETE FROM courses WHERE id = $1::uuid`, id)
 	if err != nil {
 		return mapPgErr(fmt.Errorf("delete course: %w", err))
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (r *courseRepository) AddUser(ctx context.Context, courseID, userID string) (*model.CourseUser, error) {
+	cu := &model.CourseUser{}
+	err := r.pool.QueryRow(ctx, `
+		INSERT INTO course_users (course_id, user_id)
+		VALUES ($1::uuid, $2::uuid)
+		RETURNING course_id::text, user_id::text, created_at`,
+		courseID, userID,
+	).Scan(&cu.CourseID, &cu.UserID, &cu.CreatedAt)
+	if err != nil {
+		return nil, mapPgErr(fmt.Errorf("add course user: %w", err))
+	}
+	return cu, nil
+}
+
+func (r *courseRepository) ListUsers(ctx context.Context, courseID string) ([]model.CourseUser, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT course_id::text, user_id::text, created_at
+		FROM course_users
+		WHERE course_id = $1::uuid
+		ORDER BY created_at DESC`,
+		courseID,
+	)
+	if err != nil {
+		return nil, mapPgErr(fmt.Errorf("list course users: %w", err))
+	}
+	defer rows.Close()
+
+	out := []model.CourseUser{}
+	for rows.Next() {
+		var cu model.CourseUser
+		if err := rows.Scan(&cu.CourseID, &cu.UserID, &cu.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, cu)
+	}
+	return out, rows.Err()
+}
+
+func (r *courseRepository) GetUser(ctx context.Context, courseID, userID string) (*model.CourseUser, error) {
+	cu := &model.CourseUser{}
+	err := r.pool.QueryRow(ctx, `
+		SELECT course_id::text, user_id::text, created_at
+		FROM course_users
+		WHERE course_id = $1::uuid AND user_id = $2::uuid`,
+		courseID, userID,
+	).Scan(&cu.CourseID, &cu.UserID, &cu.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, mapPgErr(fmt.Errorf("get course user: %w", err))
+	}
+	return cu, nil
+}
+
+func (r *courseRepository) RemoveUser(ctx context.Context, courseID, userID string) error {
+	ct, err := r.pool.Exec(ctx, `
+		DELETE FROM course_users
+		WHERE course_id = $1::uuid AND user_id = $2::uuid`,
+		courseID, userID,
+	)
+	if err != nil {
+		return mapPgErr(fmt.Errorf("remove course user: %w", err))
 	}
 	if ct.RowsAffected() == 0 {
 		return ErrNotFound

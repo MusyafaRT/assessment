@@ -44,6 +44,8 @@ type Assessment struct {
 	TimeLimitMinutes *int       `json:"time_limit_minutes"`
 	PassingScore     *float64   `json:"passing_score"` // persen 0-100
 	MaxAttempts      *int       `json:"max_attempts"`
+	TotalSections    int        `json:"total_sections"`
+	TotalQuestion    int        `json:"total_question"`
 	CreatedBy        string     `json:"created_by"`
 	PublishedAt      *time.Time `json:"published_at"`
 	CreatedAt        time.Time  `json:"created_at"`
