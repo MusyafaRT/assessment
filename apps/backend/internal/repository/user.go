@@ -23,6 +23,7 @@ type UserRepository interface {
 	FindByEmail(ctx context.Context, email string) (*model.User, error)
 	FindByID(ctx context.Context, id string) (*model.User, error)
 	FindRole(ctx context.Context, id string) (string, error)
+	List(ctx context.Context) ([]model.User, error)
 }
 
 type userRepository struct {
@@ -81,6 +82,27 @@ func (r *userRepository) FindByID(ctx context.Context, id string) (*model.User, 
 		return nil, fmt.Errorf("find user by id: %w", err)
 	}
 	return u, nil
+}
+
+func (r *userRepository) List(ctx context.Context) ([]model.User, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT id::text, email, full_name, is_active, created_at, updated_at
+		FROM users
+		ORDER BY full_name, email`)
+	if err != nil {
+		return nil, fmt.Errorf("list users: %w", err)
+	}
+	defer rows.Close()
+
+	out := []model.User{}
+	for rows.Next() {
+		var u model.User
+		if err := rows.Scan(&u.ID, &u.Email, &u.FullName, &u.IsActive, &u.CreatedAt, &u.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
 }
 
 // FindRole mengembalikan role pengguna, dipakai middleware RequireRole.

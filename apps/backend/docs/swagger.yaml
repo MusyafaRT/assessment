@@ -1413,6 +1413,11 @@ paths:
       - choices
   /courses:
     get:
+      parameters:
+      - description: Filter by user ID
+        in: query
+        name: user_id
+        type: string
       produces:
       - application/json
       responses:
@@ -2099,6 +2104,28 @@ paths:
       summary: Create question
       tags:
       - questions
+  /users:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.User'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: List users
+      tags:
+      - users
   /users/me:
     get:
       description: Get profile information of authenticated user

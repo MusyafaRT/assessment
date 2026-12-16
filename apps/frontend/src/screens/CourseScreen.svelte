@@ -10,8 +10,9 @@
     Trash2,
     Users,
   } from 'lucide-svelte';
-  import type { ModelCourseUser } from '../api/api';
+  import type { ModelCourseUser, ModelUser } from '../api/api';
   import InlineConfirm from '../components/InlineConfirm.svelte';
+  import { debounce } from '../lib/debounce';
   import { api, getApiErrorMessage } from '../lib/api';
   import Badge from '../lib/components/ui/Badge.svelte';
   import Button from '../lib/components/ui/Button.svelte';
@@ -58,19 +59,45 @@
   let usersModalOpen = $state(false);
   let usersCourse = $state<CourseItem | null>(null);
   let courseUsers = $state<ModelCourseUser[]>([]);
+  let allUsers = $state<ModelUser[]>([]);
   let usersLoading = $state(false);
   let newUserId = $state('');
+  let userSearch = $state('');
+  let debouncedUserSearch = $state('');
   let usersError = $state('');
+
+  const updateDebouncedUserSearch = debounce((value: string) => {
+    debouncedUserSearch = value;
+  }, 200);
+
+  const availableUsers = $derived.by(() => {
+    const assigned = new Set(courseUsers.map((u) => u.user_id));
+    const q = debouncedUserSearch.trim().toLowerCase();
+    return allUsers.filter((u) => {
+      if (!u.id || assigned.has(u.id)) return false;
+      if (!q) return true;
+      return (
+        (u.full_name ?? '').toLowerCase().includes(q) ||
+        (u.email ?? '').toLowerCase().includes(q)
+      );
+    });
+  });
 
   async function openUsersModal(course: CourseItem) {
     usersCourse = course;
     usersModalOpen = true;
     newUserId = '';
+    userSearch = '';
+    debouncedUserSearch = '';
     usersError = '';
     usersLoading = true;
     try {
-      const res = await api.courses.usersList(course.id);
-      courseUsers = res.data ?? [];
+      const [cuRes, uRes] = await Promise.all([
+        api.courses.usersList(course.id),
+        api.users.usersList(),
+      ]);
+      courseUsers = cuRes.data ?? [];
+      allUsers = uRes.data ?? [];
     } catch (err) {
       usersError = getApiErrorMessage(err, 'Failed to load course users.');
       courseUsers = [];
@@ -84,6 +111,8 @@
     usersCourse = null;
     courseUsers = [];
     newUserId = '';
+    userSearch = '';
+    debouncedUserSearch = '';
     usersError = '';
   }
 
@@ -632,20 +661,37 @@
   title={usersCourse ? `Course Users — ${usersCourse.name}` : 'Course Users'}
   description="Manage which users can access this course."
 >
-  <form onsubmit={handleAddCourseUser} class="flex items-end gap-2">
-    <div class="flex-1">
-      <Label for="cu-user-id">User ID</Label>
+  <form onsubmit={handleAddCourseUser} class="flex flex-col gap-2">
+    <div class="relative">
+      <Search
+        class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+      />
       <Input
-        id="cu-user-id"
         type="text"
-        placeholder="UUID of user"
-        bind:value={newUserId}
+        aria-label="Search users"
+        placeholder="Search user by name or email..."
+        class="pl-9"
+        bind:value={userSearch}
+        oninput={(e) => updateDebouncedUserSearch(e.currentTarget.value)}
       />
     </div>
-    <Button type="submit" variant="default">
-      <Plus class="size-4" />
-      Add user
-    </Button>
+    <div class="flex items-end gap-2">
+      <div class="flex-1">
+        <Label for="cu-user-id">User</Label>
+        <Select id="cu-user-id" bind:value={newUserId}>
+          <option value="">Select a user...</option>
+          {#each availableUsers as u (u.id)}
+            <option value={u.id}>
+              {u.full_name ? `${u.full_name} (${u.email})` : u.email}
+            </option>
+          {/each}
+        </Select>
+      </div>
+      <Button type="submit" variant="default" disabled={!newUserId}>
+        <Plus class="size-4" />
+        Add user
+      </Button>
+    </div>
   </form>
 
   {#if usersError}

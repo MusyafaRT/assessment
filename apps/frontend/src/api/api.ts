@@ -1133,10 +1133,17 @@ export class Api<
      * @request GET:/courses
      * @secure
      */
-    coursesList: (params: RequestParams = {}) =>
+    coursesList: (
+      query?: {
+        /** Filter by user ID */
+        user_id?: string;
+      },
+      params: RequestParams = {},
+    ) =>
       this.request<ModelCourse[], Record<string, string>>({
         path: `/courses`,
         method: "GET",
+        query: query,
         secure: true,
         format: "json",
         ...params,
@@ -1683,6 +1690,24 @@ export class Api<
       }),
   };
   users = {
+    /**
+     * No description
+     *
+     * @tags users
+     * @name UsersList
+     * @summary List users
+     * @request GET:/users
+     * @secure
+     */
+    usersList: (params: RequestParams = {}) =>
+      this.request<ModelUser[], Record<string, string>>({
+        path: `/users`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
     /**
      * @description Get profile information of authenticated user
      *

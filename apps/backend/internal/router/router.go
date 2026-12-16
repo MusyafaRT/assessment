@@ -109,6 +109,7 @@ func New(cfg *config.Config, pool *pgxpool.Pool, cipher *crypto.Cipher) *gin.Eng
 
 		usersGroup := api.Group("/users", auth)
 		{
+			usersGroup.GET("", instructorOnly, userHandler.List)
 			usersGroup.GET("/me", userHandler.Me)
 		}
 

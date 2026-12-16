@@ -525,9 +525,10 @@ export class Api extends HttpClient {
          * @request GET:/courses
          * @secure
          */
-        coursesList: (params = {}) => this.request({
+        coursesList: (query, params = {}) => this.request({
             path: `/courses`,
             method: "GET",
+            query: query,
             secure: true,
             format: "json",
             ...params,
@@ -972,6 +973,22 @@ export class Api extends HttpClient {
         }),
     };
     users = {
+        /**
+         * No description
+         *
+         * @tags users
+         * @name UsersList
+         * @summary List users
+         * @request GET:/users
+         * @secure
+         */
+        usersList: (params = {}) => this.request({
+            path: `/users`,
+            method: "GET",
+            secure: true,
+            format: "json",
+            ...params,
+        }),
         /**
          * @description Get profile information of authenticated user
          *

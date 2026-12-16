@@ -145,3 +145,21 @@ func (h *UserHandler) Me(c *gin.Context) {
 
 	c.JSON(http.StatusOK, user)
 }
+
+// List mengembalikan seluruh pengguna (untuk instructor/admin).
+//
+//	@Summary	List users
+//	@Tags		users
+//	@Security	BearerAuth
+//	@Produce	json
+//	@Success	200	{array}		model.User
+//	@Failure	500	{object}	map[string]string
+//	@Router		/users [get]
+func (h *UserHandler) List(c *gin.Context) {
+	users, err := h.service.List(c.Request.Context())
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		return
+	}
+	c.JSON(http.StatusOK, users)
+}

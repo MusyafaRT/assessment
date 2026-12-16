@@ -68,3 +68,8 @@ func (s *UserService) GetByID(ctx context.Context, id string) (*model.User, erro
 	}
 	return u, err
 }
+
+// List mengembalikan seluruh pengguna.
+func (s *UserService) List(ctx context.Context) ([]model.User, error) {
+	return s.repo.List(ctx)
+}
